@@ -1,0 +1,135 @@
+name: Historical data dump
+
+# Renews the historical data dump that each publication restores (ADR-010).
+# Run by hand after a backfill or a re-import is due. Only the full range,
+# 1950 to the current season, creates a Release; a partial range is a test run
+# and keeps its dump as a short-lived artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      first_season:
+        description: First season to import
+        default: "1950"
+        required: true
+      last_season:
+        description: Last season to import (empty for the current season)
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-dump
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    name: Dump and verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      full: ${{ steps.range.outputs.full }}
+      file: ${{ steps.range.outputs.file }}
+      first: ${{ steps.range.outputs.first }}
+      last: ${{ steps.range.outputs.last }}
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check the season range
+        id: range
+        env:
+          FIRST: ${{ inputs.first_season }}
+          LAST: ${{ inputs.last_season }}
+        run: |
+          current=$(date -u +%Y)
+          last=${LAST:-$current}
+          if ! [[ "$FIRST" =~ ^[0-9]{4}$ && "$last" =~ ^[0-9]{4}$ ]] \
+            || (( FIRST < 1950 || last > current || FIRST > last )); then
+            echo "::error::Seasons must be years with 1950 <= first <= last <= $current."
+            exit 1
+          fi
+          full=false
+          if (( FIRST == 1950 && last == current )); then full=true; fi
+          {
+            echo "first=$FIRST"
+            echo "last=$last"
+            echo "full=$full"
+            echo "file=formula-insights-$FIRST-$last.dump"
+          } >> "$GITHUB_OUTPUT"
+          echo "Seasons $FIRST to $last; creates a Release: $full"
+
+      - name: Read the image the local environment runs
+        id: image
+        run: |
+          overlay=https://raw.githubusercontent.com/fabriciolelis/platform-gitops/main/applications/formula-insights/overlays/local/kustomization.yaml
+          tag=$(curl --fail --silent --show-error "$overlay" \
+            | yq '.images[] | select(.name == "ghcr.io/fabriciolelis/formula-insights-api") | .newTag')
+          if ! [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unexpected image tag in the local overlay: '$tag'"
+            exit 1
+          fi
+          echo "image=ghcr.io/fabriciolelis/formula-insights-api:$tag" >> "$GITHUB_OUTPUT"
+          echo "Image: ghcr.io/fabriciolelis/formula-insights-api:$tag"
+
+      - name: Import, dump and verify
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          FIRST: ${{ steps.range.outputs.first }}
+          LAST: ${{ steps.range.outputs.last }}
+          FILE: ${{ steps.range.outputs.file }}
+        run: |
+          docker pull --quiet "$IMAGE"
+          scripts/data-dump.sh "$IMAGE" "$FIRST" "$LAST" "$FILE"
+
+      - name: Keep the dump
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: data-dump
+          path: ${{ steps.range.outputs.file }}
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    name: Create the Release
+    needs: dump
+    if: needs.dump.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the verified dump
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: data-dump
+
+      - name: Create the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FILE: ${{ needs.dump.outputs.file }}
+          FIRST: ${{ needs.dump.outputs.first }}
+          LAST: ${{ needs.dump.outputs.last }}
+          IMAGE: ${{ needs.dump.outputs.image }}
+        run: |
+          tag=data-$(date -u +%F)
+          cat > notes.md <<EOF
+          Historical Formula 1 data, seasons $FIRST to $LAST, as a PostgreSQL 16 dump in custom format.
+          Each publication of the public site restores it (ADR-010).
+
+          - **Source:** [Jolpica F1](https://github.com/jolpica/jolpica-f1).
+          - **Licence:** the data is published under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), as Jolpica publishes it.
+          - **Made with:** \`$IMAGE\`, the image the \`local\` environment ran. The dump includes its schema; a later image applies its own migrations after the restore.
+
+          Restore into an empty database:
+
+          \`\`\`shell
+          pg_restore --no-owner --exit-on-error -d formula_insights $FILE
+          \`\`\`
+          EOF
+          gh release create "$tag" "$FILE" --latest=false \
+            --title "Historical data $(date -u +%F)" --notes-file notes.md
