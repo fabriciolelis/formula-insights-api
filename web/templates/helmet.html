@@ -1,0 +1,8 @@
+{# A generic helmet in the team colour; not any driver's real helmet design (ADR-010). #}
+{% macro helmet(constructor_id, size=22) -%}
+<svg class="helmet" width="{{ size }}" height="{{ size }}" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z" fill="{{ constructor_id | team_colour }}"/><path d="M15 14h12v5H15z" fill="#111" opacity=".75"/><path d="M6 22h22" stroke="#fff" stroke-width="1.5" opacity=".6"/></svg>
+{%- endmacro %}
+
+{% macro driver(person, constructor_id, size=22) -%}
+<span class="driver">{{ helmet(constructor_id, size) }}{{ person.given_name }} {{ person.family_name }}</span>
+{%- endmacro %}

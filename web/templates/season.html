@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ year }} season · Formula Insights{% endblock %}
+{% block content %}
+<h1>{{ year }} season</h1>
+<table>
+  <tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr>
+{% for race in races %}
+  <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td>{{ race.name }}</td><td>{{ race.circuit.name }}</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

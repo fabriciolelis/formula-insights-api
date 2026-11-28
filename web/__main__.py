@@ -1,0 +1,52 @@
+"""Render the public site: `python -m web --api-url URL --out DIR --data-date ISO-8601`."""
+
+import argparse
+from datetime import datetime
+from pathlib import Path
+
+import httpx
+
+from web.render import render_site
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Read the command-line arguments.
+
+    Args:
+        argv: Arguments without the program name; defaults to `sys.argv[1:]`.
+
+    Returns:
+        The API base URL, the output directory and the date of the data.
+    """
+    parser = argparse.ArgumentParser(description="Render the public site from the API.")
+    parser.add_argument("--api-url", required=True, help="base URL of the Formula Insights API")
+    parser.add_argument("--out", required=True, type=Path, help="directory to write the site to")
+    parser.add_argument(
+        "--data-date",
+        required=True,
+        type=datetime.fromisoformat,
+        help="when the data was taken, in ISO 8601 with a time zone, e.g. 2026-11-28T07:12:00Z",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> None:
+    """Render the site; seasons are looked for up to the year of the data date.
+
+    Args:
+        argv: Arguments without the program name; defaults to `sys.argv[1:]`.
+        client: An HTTP client for the API; by default one is created for `--api-url`.
+    """
+    args = parse_args(argv)
+    owned = client is None
+    if owned:
+        client = httpx.Client(base_url=args.api_url, timeout=30)
+    try:
+        render_site(client, args.out, data_date=args.data_date, current_year=args.data_date.year)
+    finally:
+        if owned:
+            client.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "helmet.html" import driver %}
+{% block content %}
+<section class="card intro">
+  <h1>Formula 1 history, served by a platform</h1>
+  <p>Every Formula 1 season since 1950, imported from Jolpica F1 and served by the
+  Formula Insights API. This site is regenerated every day from the release the
+  platform runs; the platform itself is built with Kubernetes, Argo CD,
+  Terraform and Prometheus.</p>
+  <p><a href="{{ root }}about/">How it works →</a></p>
+</section>
+<div class="cols">
+  <section class="card">
+    <div class="label">Latest race · {{ latest.race.name }}</div>
+    <div class="podium">
+{% for place in [1, 0, 2] if latest.results | length > place %}
+{% set result = latest.results[place] %}
+      <div class="step{% if place == 0 %} first{% endif %}">
+        <div class="pos">P{{ place + 1 }}</div>
+        <div class="name">{{ driver(result.driver, result.constructor.id, 30) }}</div>
+        <div class="team">{{ result.constructor.name }}</div>
+      </div>
+{% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="label">Championship</div>
+    <table>
+{% for standing in top_five %}
+      <tr><td>{{ standing.position_text }}</td><td>{{ standing.given_name }} {{ standing.family_name }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
+{% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}

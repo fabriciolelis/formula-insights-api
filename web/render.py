@@ -1,0 +1,86 @@
+"""Render the public site from the Formula Insights API.
+
+The renderer is a client of the API's HTTP endpoints only; it never reads the
+database (ADR-010). Every page is a directory with an `index.html`, and every
+internal link is relative, so the site works under any path on GitHub Pages.
+"""
+
+from datetime import datetime
+from pathlib import Path
+
+import httpx
+from jinja2 import Environment, PackageLoader, select_autoescape
+
+from web.colours import team_colour
+
+FIRST_SEASON = 1950
+
+env = Environment(
+    loader=PackageLoader("web"),
+    autoescape=select_autoescape(),
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
+env.filters["team_colour"] = team_colour
+
+
+def render_site(
+    client: httpx.Client, out: Path, *, data_date: datetime, current_year: int
+) -> None:
+    """Write every page of the public site under `out`.
+
+    Args:
+        client: An HTTP client whose base URL is the API.
+        out: The directory to write the site into.
+        data_date: When the site's data was taken, shown on every page.
+        current_year: The last season to look for; seasons from 1950 up to it
+            that have no races are left out.
+
+    Raises:
+        ValueError: If no season has races, so a publication never replaces
+            the site with an empty one.
+    """
+    races = {}
+    for year in range(FIRST_SEASON, current_year + 1):
+        if season_races := _get(client, f"/seasons/{year}/races"):
+            races[year] = season_races
+    seasons = list(races)
+    if not seasons:
+        raise ValueError(f"no season from {FIRST_SEASON} to {current_year} has races")
+    common = {"data_date": data_date}
+    latest = _latest_race(client, races)
+    top_five = _get(client, f"/seasons/{latest['race']['season']}/standings/drivers")[:5]
+    _write(out, "", "home.html", latest=latest, top_five=top_five, active="home", **common)
+    _write(out, "about", "about.html", active="about", **common)
+    _write(out, "seasons", "seasons.html", seasons=seasons, active="seasons", **common)
+    for year, season_races in races.items():
+        _write(
+            out, f"seasons/{year}", "season.html",
+            year=year, races=season_races, active="season", **common,
+        )
+
+
+def _latest_race(client: httpx.Client, races: dict[int, list[dict]]) -> dict:
+    """The most recent race that has results, looking back across seasons.
+
+    Before the first race of a season, the latest results are last season's.
+    """
+    for year in sorted(races, reverse=True):
+        for race in reversed(races[year]):
+            if results := _get(client, f"/seasons/{year}/races/{race['round']}/results"):
+                return {"race": race, "results": results}
+    raise ValueError("no race has results")
+
+
+def _get(client: httpx.Client, path: str):
+    response = client.get(path)
+    response.raise_for_status()
+    return response.json()
+
+
+def _write(out: Path, path: str, template: str, **context) -> None:
+    target = out / path / "index.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    depth = len(Path(path).parts)
+    html = env.get_template(template).render(root="../" * depth or "./", **context)
+    target.write_text(html, encoding="utf-8")

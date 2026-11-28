@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Seasons · Formula Insights{% endblock %}
+{% block content %}
+<h1>Seasons</h1>
+<ul>
+{% for year in seasons %}
+  <li><a href="{{ year }}/">{{ year }}</a></li>
+{% endfor %}
+</ul>
+{% endblock %}

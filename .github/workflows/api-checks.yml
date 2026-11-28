@@ -46,7 +46,7 @@ jobs:
         run: python -m pip install uv==0.13.1
 
       - name: Install locked dependencies
-        run: uv sync --frozen --extra dev
+        run: uv sync --frozen --extra dev --extra web
 
       - name: Apply migrations and check for drift
         env:
