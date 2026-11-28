@@ -1,0 +1,155 @@
+import re
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import database
+from app.importer import Importer
+from app.main import app
+from app.models import Race
+from tests.fixtures.jolpica.client import FixtureJolpicaClient
+from web.__main__ import main
+from web.render import render_site
+
+DATA_DATE = datetime(2026, 11, 28, 7, 12, tzinfo=UTC)
+
+
+@pytest.fixture
+def site(sqlite_engine, tmp_path) -> Path:
+    """The public site rendered from the real API over the recorded 2024 season.
+
+    The current year is 2025, which has no data, so it must be left out.
+    """
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+    with TestClient(app) as client:
+        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2025)
+    return tmp_path
+
+
+def page(site: Path, path: str) -> str:
+    return (site / path / "index.html").read_text(encoding="utf-8")
+
+
+def test_season_list_contains_only_seasons_with_races(site):
+    seasons = page(site, "seasons")
+    assert 'href="2024/"' in seasons
+    assert "2025" not in seasons
+    assert "2023" not in seasons
+    assert not (site / "seasons" / "2025").exists()
+    assert not (site / "seasons" / "2023").exists()
+
+
+def test_season_page_lists_races_in_round_order_with_date_and_circuit(site):
+    season = page(site, "seasons/2024")
+    bahrain = season.index("Bahrain Grand Prix")
+    saudi = season.index("Saudi Arabian Grand Prix")
+    abu_dhabi = season.index("Abu Dhabi Grand Prix")
+    assert bahrain < saudi < abu_dhabi
+    assert "2024-03-02" in season
+    assert "Bahrain International Circuit" in season
+    assert season.count("Grand Prix</td>") == 24
+
+
+def test_about_page_explains_the_platform_and_links_its_repositories(site):
+    about = page(site, "about")
+    for repo in ("formula-insights-api", "platform-gitops", "platform-docs"):
+        assert f'href="https://github.com/fabriciolelis/{repo}"' in about
+
+
+def test_home_introduces_the_project_with_the_latest_podium_and_the_top_five(site):
+    home = page(site, "")
+    assert "Formula 1 history, served by a platform" in home
+    assert 'href="./about/"' in home
+    assert "Abu Dhabi Grand Prix" in home
+    podium = [home.index(name) for name in ("Carlos Sainz", "Lando Norris", "Charles Leclerc")]
+    assert podium == sorted(podium), "podium reads P2, P1, P3"
+    top = home[home.index("Championship"):]
+    order = [top.index(name) for name in ("Max Verstappen", "Lando Norris", "Charles Leclerc",
+                                          "Oscar Piastri", "Carlos Sainz")]
+    assert order == sorted(order)
+    assert "437" in top and "George Russell" not in top
+
+
+def all_pages(site: Path) -> list[Path]:
+    pages = sorted(site.rglob("*.html"))
+    assert pages
+    return pages
+
+
+def internal_links(html: str) -> list[str]:
+    return [link for link in re.findall(r'href="([^"]*)"', html)
+            if not link.startswith(("https://", "#"))]
+
+
+def test_every_page_is_a_directory_index_and_every_internal_link_resolves(site):
+    for path in all_pages(site):
+        assert path.name == "index.html", path
+        links = internal_links(path.read_text(encoding="utf-8"))
+        assert links, f"{path} links nowhere"
+        for link in links:
+            assert not link.startswith("/"), f"{path}: {link} is not relative"
+            assert link.endswith("/"), f"{path}: {link} is not a directory link"
+            assert (path.parent / link / "index.html").resolve().is_file(), f"{path}: {link}"
+
+
+def test_every_page_has_the_sidebar_back_home_and_to_the_seasons(site):
+    for path in all_pages(site):
+        html = path.read_text(encoding="utf-8")
+        nav = html[html.index("<nav"):html.index("</nav>")]
+        targets = {(path.parent / link).resolve() for link in internal_links(nav)}
+        assert site.resolve() in targets, path
+        assert (site / "seasons").resolve() in targets, path
+
+
+def test_no_page_contains_javascript(site):
+    for path in all_pages(site):
+        html = path.read_text(encoding="utf-8").lower()
+        assert "<script" not in html, path
+        assert not re.search(r"\son[a-z]+=", html), path
+        assert "javascript:" not in html, path
+
+
+def test_every_page_credits_jolpica_and_the_licence_and_shows_the_data_date(site):
+    for path in all_pages(site):
+        html = path.read_text(encoding="utf-8")
+        assert 'href="https://github.com/jolpica/jolpica-f1"' in html, path
+        assert 'href="https://creativecommons.org/licenses/by-nc-sa/4.0/"' in html, path
+        assert "CC BY-NC-SA 4.0" in html, path
+        assert "Data as of 2026-11-28 07:12 UTC" in html, path
+
+
+def test_command_line_renders_the_site_for_the_year_of_the_data_date(sqlite_engine, tmp_path):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+    with TestClient(app) as client:
+        main(["--api-url", "http://testserver", "--out", str(tmp_path),
+              "--data-date", "2024-12-09T06:30:00Z"], client=client)
+
+    assert "Data as of 2024-12-09 06:30 UTC" in page(tmp_path, "")
+    assert 'href="2024/"' in page(tmp_path, "seasons")
+
+
+def test_an_api_without_any_season_is_an_error_and_writes_nothing(sqlite_engine, tmp_path):
+    with TestClient(app) as client, pytest.raises(ValueError, match="no season"):
+        render_site(client, tmp_path / "site", data_date=DATA_DATE, current_year=2025)
+    assert not (tmp_path / "site").exists()
+
+
+def test_before_the_first_race_the_home_shows_the_last_season_with_results(sqlite_engine, tmp_path):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        session.add(Race(season=2025, round=1, name="Australian Grand Prix",
+                         race_date=date(2025, 3, 16), circuit_id="albert_park",
+                         circuit_name="Albert Park Grand Prix Circuit"))
+        session.commit()
+    with TestClient(app) as client:
+        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2025)
+
+    home = page(tmp_path, "")
+    assert "Abu Dhabi Grand Prix" in home
+    assert "Lando Norris" in home and "Max Verstappen" in home
+    assert "Australian Grand Prix" not in home
+    assert 'href="2025/"' in page(tmp_path, "seasons")

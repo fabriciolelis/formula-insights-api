@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 *.pyc
 *.egg-info/
+
+# Public site rendered locally (python -m web)
+/site/

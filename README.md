@@ -144,6 +144,22 @@ curl -s localhost:8000/metrics | grep http_server_request_duration_seconds_count
 Before the API is exposed through an Ingress or any public endpoint, block
 `/metrics` there or move it to a separate port.
 
+### Public site
+
+The public site for portfolio visitors (ADR-010) is static HTML rendered from
+the API's endpoints by the `web` package. With the API running, render it into
+a directory; every page shows the date of the data:
+
+```powershell
+uv sync --extra dev --extra web
+uv run python -m web --api-url http://localhost:8000 --out site --data-date 2026-11-28T07:12:00Z
+```
+
+Seasons are looked for from 1950 up to the year of the data date, and only
+those with races get a page. Every page is a directory with an `index.html` and
+every link is relative, so the site works under any path. Jinja is installed
+only with the `web` extra; the container image does not include it.
+
 ### Database migrations
 
 The schema is managed with [Alembic](https://alembic.sqlalchemy.org/)

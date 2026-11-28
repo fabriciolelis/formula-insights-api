@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}About · Formula Insights{% endblock %}
+{% block content %}
+<h1>About this site</h1>
+<p>Formula Insights is a portfolio project in platform engineering. This site is
+generated once a day from the Formula Insights API, using the release the
+platform's <code>local</code> environment runs, and published to GitHub Pages.
+The data comes from Jolpica F1.</p>
+<ul>
+  <li><a href="https://github.com/fabriciolelis/formula-insights-api">formula-insights-api</a>: the API, the importer and this site</li>
+  <li><a href="https://github.com/fabriciolelis/platform-gitops">platform-gitops</a>: what each environment runs, delivered by Argo CD</li>
+  <li><a href="https://github.com/fabriciolelis/platform-docs">platform-docs</a>: decisions, service-level objectives and runbooks</li>
+</ul>
+{% endblock %}
