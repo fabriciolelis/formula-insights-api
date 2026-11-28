@@ -13,10 +13,12 @@ LABEL org.opencontainers.image.source="https://github.com/fabriciolelis/formula-
       org.opencontainers.image.description="Formula Insights API and season importer" \
       org.opencontainers.image.licenses="Apache-2.0"
 
-# shortcut: patches zlib (CVE-2026-85091, CVE-2026-76844) ahead of the base image;
-# remove once python:3.12-slim ships zlib1g 1:1.3.dfsg+really1.3.1-1+deb13u1 or newer.
+# shortcut: patches packages ahead of the base image; remove each one once
+# python:3.12-slim ships the fixed version or newer:
+# - zlib1g 1:1.3.dfsg+really1.3.1-1+deb13u1 (CVE-2026-85091, CVE-2026-76844)
+# - libzstd1 1.5.7+dfsg-1+deb13u1 (CVE-2026-124851)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+    && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Least privilege: the API, the importer, and migrations never run as root.
