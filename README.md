@@ -160,6 +160,21 @@ those with races get a page. Every page is a directory with an `index.html` and
 every link is relative, so the site works under any path. Jinja is installed
 only with the `web` extra; the container image does not include it.
 
+### Historical data dump
+
+Each publication of the public site restores a dump of every season from 1950
+instead of importing them again (ADR-010). The **Historical data dump**
+workflow renews it by hand: it imports the seasons with the image the `local`
+environment runs, dumps the database in PostgreSQL's custom format, restores
+the dump into an empty database and checks that the API serves it, and only
+then creates a `data-YYYY-MM-DD` Release with the dump (not marked as latest).
+A run with a partial season range is a test: it keeps the dump as a 7-day
+artifact and creates no Release. The same steps run locally with Docker:
+
+```shell
+scripts/data-dump.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> 2023 2024 test.dump
+```
+
 ### Database migrations
 
 The schema is managed with [Alembic](https://alembic.sqlalchemy.org/)
