@@ -32,3 +32,8 @@ CVE-2026-119379 exp:2027-01-15
 # uses no QUIC: uvicorn serves plain HTTP/1.1 in the cluster, and PostgreSQL
 # connections use TLS over TCP.
 CVE-2026-124709 exp:2027-01-15
+
+# openssl: libssl3t64, openssl, openssl-provider-legacy (accepted 2026-11-28).
+# No fixed Debian package (fix deferred); a denial of service through unbounded
+# QUIC frames, and the API uses no QUIC, as for CVE-2026-124709 above.
+CVE-2026-107494 exp:2027-01-15
