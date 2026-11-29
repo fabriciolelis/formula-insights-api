@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -76,18 +77,126 @@ def test_every_request_waits_for_the_shared_limiter(jolpica_http):
     assert limiter.acquired == len(sent) == 2 * requests_per_season
 
 
-def test_rate_limited_request_fails_immediately_without_retry(jolpica_http):
+class RecordingSleep:
+    """Stands in for time.sleep: records each wait, never sleeps."""
+
+    def __init__(self) -> None:
+        self.waits: list[float] = []
+
+    def __call__(self, seconds: float) -> None:
+        self.waits.append(seconds)
+
+
+def answers(*responses: httpx.Response | None) -> tuple[Callable, list[httpx.Request]]:
+    """A handler that answers with the given responses in order, then recorded data.
+
+    `None` in the sequence answers that one request with recorded data.
+    """
+    queue = list(responses)
     sent: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         sent.append(request)
-        return httpx.Response(429, headers={"Retry-After": "60"})
+        answer = queue.pop(0) if queue else None
+        return answer or recorded_response(request)
 
+    return handler, sent
+
+
+def rate_limited(retry_after: str | None = "40") -> httpx.Response:
+    headers = {"Retry-After": retry_after} if retry_after is not None else {}
+    return httpx.Response(429, headers=headers)
+
+
+def client_with(sleep: RecordingSleep, limiter=None) -> JolpicaClient:
+    return JolpicaClient(base_url="https://example.test", limiter=limiter or RecordingLimiter(),
+                         sleep=sleep)
+
+
+def test_a_429_is_retried_after_the_time_jolpica_asks_for(jolpica_http):
+    handler, sent = answers(rate_limited("40"))
     jolpica_http(handler)
-    client = JolpicaClient(base_url="https://example.test", limiter=RecordingLimiter())
+    sleep, limiter = RecordingSleep(), RecordingLimiter()
+
+    races = client_with(sleep, limiter).races(2024)
+
+    assert len(races) == 24
+    assert sleep.waits == [40]
+    assert len(sent) == 2
+    assert limiter.acquired == 2, "the retry waits for the limiter too"
+
+
+def test_a_429_without_retry_after_waits_a_minute(jolpica_http):
+    handler, _ = answers(rate_limited(None))
+    jolpica_http(handler)
+    sleep = RecordingSleep()
+
+    client_with(sleep).races(2024)
+
+    assert sleep.waits == [60]
+
+
+def test_a_retry_after_above_two_minutes_fails_at_once(jolpica_http):
+    handler, sent = answers(rate_limited("121"))
+    jolpica_http(handler)
+    sleep = RecordingSleep()
 
     with pytest.raises(httpx.HTTPStatusError) as error:
-        client.races(2024)
+        client_with(sleep).races(2024)
 
     assert error.value.response.status_code == 429
+    assert sleep.waits == []
     assert len(sent) == 1
+
+
+def test_a_sixth_429_for_the_same_request_fails(jolpica_http):
+    handler, sent = answers(*(rate_limited("10") for _ in range(6)))
+    jolpica_http(handler)
+    sleep = RecordingSleep()
+
+    with pytest.raises(httpx.HTTPStatusError) as error:
+        client_with(sleep).races(2024)
+
+    assert error.value.response.status_code == 429
+    assert sleep.waits == [10] * 5
+    assert len(sent) == 6
+
+
+def test_each_request_gets_its_own_retries(jolpica_http):
+    five = [rate_limited("1") for _ in range(5)]
+    handler, sent = answers(*five, None, *five)
+    jolpica_http(handler)
+    sleep = RecordingSleep()
+
+    client = client_with(sleep)
+    client.races(2024)
+    client.races(2024)
+
+    assert sleep.waits == [1] * 10
+    assert len(sent) == 12
+
+
+def test_other_http_errors_are_not_retried(jolpica_http):
+    handler, sent = answers(httpx.Response(503, headers={"Retry-After": "5"}))
+    jolpica_http(handler)
+    sleep = RecordingSleep()
+
+    with pytest.raises(httpx.HTTPStatusError) as error:
+        client_with(sleep).races(2024)
+
+    assert error.value.response.status_code == 503
+    assert sleep.waits == []
+    assert len(sent) == 1
+
+
+def test_each_wait_is_logged_with_its_reason_and_length(jolpica_http, caplog):
+    handler, _ = answers(rate_limited("40"))
+    jolpica_http(handler)
+
+    with caplog.at_level(logging.WARNING, logger="app.jolpica"):
+        client_with(RecordingSleep()).races(2024)
+
+    [record] = caplog.records
+    assert "429" in record.getMessage() and "40" in record.getMessage()
+    assert record.wait_seconds == 40
+    assert record.attempt == 1

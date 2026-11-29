@@ -1,6 +1,9 @@
 """Client for the Jolpica F1 API (Ergast-compatible historical data)."""
 
+import logging
 import os
+import time
+from collections.abc import Callable
 from copy import deepcopy
 
 import httpx
@@ -8,6 +11,13 @@ from pyrate_limiter import Duration, Limiter, Rate
 
 # ADR-006: stay under Jolpica's 4 requests/s burst and 500 requests/hour limits.
 REQUEST_RATES = [Rate(1, Duration.SECOND), Rate(450, Duration.HOUR)]
+
+# ADR-006 amendment: a 429 is retried after Retry-After, within these limits.
+RETRY_AFTER_DEFAULT = 60
+RETRY_AFTER_MAX = 120
+MAX_RETRIES = 5
+
+logger = logging.getLogger(__name__)
 
 
 def default_limiter() -> Limiter:
@@ -33,20 +43,31 @@ class JolpicaClient:
 
     Every request waits for the client's limiter, so all requests sent through
     one client share a single budget; use one client for a whole run, including
-    a multi-season backfill. The client never retries: an HTTP error such as
-    `429` is raised to the caller.
+    a multi-season backfill.
+
+    A `429` is retried after the time in `Retry-After` (60 seconds when it is
+    missing), up to 5 times per request; a wait above 120 seconds or a sixth
+    `429` is raised to the caller. Any other HTTP error is raised at once
+    (ADR-006 and its amendment).
 
     Args:
         base_url: API root. Defaults to `JOLPICA_BASE_URL`, then the public
             Jolpica endpoint.
         limiter: Paces the requests. Defaults to `default_limiter()`.
+        sleep: Waits before a retry. Defaults to `time.sleep`.
     """
 
     PAGE_SIZE = 100
 
-    def __init__(self, base_url: str | None = None, limiter: Limiter | None = None) -> None:
+    def __init__(
+        self,
+        base_url: str | None = None,
+        limiter: Limiter | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
         self.base_url = base_url or os.getenv("JOLPICA_BASE_URL", "https://api.jolpi.ca/ergast/f1")
         self.limiter = limiter or default_limiter()
+        self.sleep = sleep
 
     def races(self, season: int) -> list[dict]:
         """Return every race of a season.
@@ -234,11 +255,40 @@ class JolpicaClient:
     def _get(self, path: str, params: dict[str, int]) -> dict:
         """Wait for the limiter, then send one GET request identifying this application (ADR-002).
 
-        Returns the JSON body; raises `httpx.HTTPStatusError` for an error status.
+        A `429` is retried as the class describes. Returns the JSON body;
+        raises `httpx.HTTPStatusError` for an error status that is not retried.
         """
-        self.limiter.try_acquire("jolpica")
         headers = {"User-Agent": "formula-insights-api/0.1 (portfolio project)"}
-        with httpx.Client(timeout=30, headers=headers) as client:
-            response = client.get(f"{self.base_url}/{path}", params=params)
-            response.raise_for_status()
-            return response.json()
+        for attempt in range(MAX_RETRIES + 1):
+            self.limiter.try_acquire("jolpica")
+            with httpx.Client(timeout=30, headers=headers) as client:
+                response = client.get(f"{self.base_url}/{path}", params=params)
+            if response.status_code != 429 or attempt == MAX_RETRIES:
+                break
+            wait = retry_after_seconds(response)
+            if wait > RETRY_AFTER_MAX:
+                break
+            logger.warning(
+                "Jolpica rate limit exceeded (HTTP 429); retrying in %s s (retry %s of %s)",
+                wait, attempt + 1, MAX_RETRIES,
+                extra={"wait_seconds": wait, "attempt": attempt + 1, "path": path},
+            )
+            self.sleep(wait)
+        response.raise_for_status()
+        return response.json()
+
+
+def retry_after_seconds(response: httpx.Response) -> int:
+    """Read how long Jolpica asks to wait before retrying.
+
+    Args:
+        response: A `429` response.
+
+    Returns:
+        The whole seconds in `Retry-After`, or 60 when it is missing or not a
+        number of seconds.
+    """
+    try:
+        return max(0, int(response.headers["Retry-After"]))
+    except (KeyError, ValueError):
+        return RETRY_AFTER_DEFAULT
