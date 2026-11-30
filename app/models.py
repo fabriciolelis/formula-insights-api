@@ -3,7 +3,7 @@
 from datetime import date
 
 from sqlalchemy import Float, ForeignKey, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -118,6 +118,8 @@ class DriverStanding(Base):
         position_text: Position as published, for example "1" or "E".
         points: Championship points.
         wins: Number of race wins.
+        constructors: The constructors the driver raced for in the season, in
+            Jolpica's order, which is the order the driver raced for them.
     """
 
     __tablename__ = "driver_standings"
@@ -133,6 +135,30 @@ class DriverStanding(Base):
     position_text: Mapped[str] = mapped_column(String(20))
     points: Mapped[float] = mapped_column(Float)
     wins: Mapped[int]
+    constructors: Mapped[list["DriverStandingConstructor"]] = relationship(
+        order_by="DriverStandingConstructor.ordinal",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class DriverStandingConstructor(Base):
+    """One constructor a driver raced for in a season, as listed in the standings.
+
+    Attributes:
+        driver_standing_id: The driver's standings row.
+        ordinal: Position in Jolpica's list, starting at 0.
+        constructor_id: The constructor.
+    """
+
+    __tablename__ = "driver_standing_constructors"
+
+    driver_standing_id: Mapped[int] = mapped_column(
+        ForeignKey("driver_standings.id", ondelete="CASCADE"), primary_key=True
+    )
+    ordinal: Mapped[int] = mapped_column(primary_key=True)
+    constructor_id: Mapped[str] = mapped_column(ForeignKey("constructors.id"))
+    constructor: Mapped["Constructor"] = relationship()
 
 
 class ConstructorStanding(Base):

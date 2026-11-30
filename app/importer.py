@@ -12,6 +12,7 @@ from app.models import (
     ConstructorStanding,
     Driver,
     DriverStanding,
+    DriverStandingConstructor,
     Race,
     RaceResult,
 )
@@ -167,7 +168,17 @@ class Importer:
             created += int(standing is None)
             standing = standing or DriverStanding(season=season, driver_id=driver.id)
             self._apply_standing(standing, table["round"], payload)
+            self._apply_constructors(standing, payload["Constructors"])
             self.session.add(standing)
+            self.session.flush()
+        gone = select(DriverStanding.id).where(
+            DriverStanding.season == season, DriverStanding.driver_id.not_in(driver_ids)
+        )
+        self.session.execute(
+            delete(DriverStandingConstructor).where(
+                DriverStandingConstructor.driver_standing_id.in_(gone)
+            )
+        )
         self.session.execute(
             delete(DriverStanding).where(
                 DriverStanding.season == season, DriverStanding.driver_id.not_in(driver_ids)
@@ -213,6 +224,20 @@ class Importer:
         standing.position_text = payload["positionText"]
         standing.points = float(payload["points"])
         standing.wins = int(payload["wins"])
+
+    def _apply_constructors(self, standing: DriverStanding, teams: list[dict]) -> None:
+        """Set the constructors of a driver's standings row, in Jolpica's order.
+
+        Existing rows are updated in place, so a re-import never inserts a row
+        with a key that is still in the session.
+        """
+        existing = {row.ordinal: row for row in standing.constructors}
+        rows = []
+        for ordinal, team in enumerate(teams):
+            row = existing.get(ordinal) or DriverStandingConstructor(ordinal=ordinal)
+            row.constructor_id = self._constructor(team).id
+            rows.append(row)
+        standing.constructors = rows
 
     def _driver(self, payload: dict) -> Driver:
         driver = self.session.get(Driver, payload["driverId"])

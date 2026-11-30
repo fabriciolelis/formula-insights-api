@@ -6,7 +6,12 @@ from app import database
 from app.importer import Importer, StandingsNotUpdatedError
 from app.jolpica import UpstreamDataError
 from app.main import app
-from app.models import ConstructorStanding, DriverStanding, RaceResult
+from app.models import (
+    ConstructorStanding,
+    DriverStanding,
+    DriverStandingConstructor,
+    RaceResult,
+)
 from tests.fixtures.jolpica.client import FixtureJolpicaClient
 from tests.test_importer import FakeJolpica
 
@@ -115,3 +120,25 @@ def test_seasons_without_standings_import_cleanly(sqlite_engine):
         counts = Importer(session, EmptyStandingsJolpica()).import_season(2024)
     assert counts["results"] == 1
     assert counts["constructor_standings"] == 0
+
+
+def test_driver_standings_carry_the_constructors_each_driver_raced_for(sqlite_engine):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+
+    with TestClient(app) as client:
+        drivers = {d["id"]: d for d in client.get("/seasons/2024/standings/drivers").json()}
+
+    assert drivers["bearman"]["constructors"] == [
+        {"id": "ferrari", "name": "Ferrari"},
+        {"id": "haas", "name": "Haas F1 Team"},
+    ], "in Jolpica's order, which is the order the driver raced for them"
+    assert drivers["max_verstappen"]["constructors"] == [{"id": "red_bull", "name": "Red Bull"}]
+    assert all(len(d["constructors"]) == 1 for i, d in drivers.items() if i != "bearman")
+
+
+def test_reimporting_a_season_keeps_one_row_per_driver_and_constructor(sqlite_engine):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        assert count(session, DriverStandingConstructor) == 25  # 24 drivers, Bearman twice
