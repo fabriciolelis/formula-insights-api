@@ -20,7 +20,9 @@ class FakeJolpica:
     def driver_standings(self, season):
         return {"round": 1, "standings": [{"position": "1", "positionText": "1", "points": "25",
                 "wins": "1", "Driver": {"driverId": "test-driver", "givenName": "Test",
-                "familyName": "Driver", "nationality": "Test"}}]}
+                "familyName": "Driver", "nationality": "Test"},
+                "Constructors": [{"constructorId": "test-team", "name": "Test Team",
+                                  "nationality": "Test"}]}]}
 
     def constructor_standings(self, season):
         return {"round": 1, "standings": [{"position": "1", "positionText": "1", "points": "25",

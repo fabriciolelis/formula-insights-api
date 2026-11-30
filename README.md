@@ -29,7 +29,10 @@ hangs, so Kubernetes stops sending traffic to the pod without restarting it.
 Standings mirror the official championship tables published by Jolpica after
 the latest imported round, so they include sprint points, penalties, and
 exclusions. Excluded entries have no numeric `position` (for example,
-`position_text` is `E`) and are listed last.
+`position_text` is `E`) and are listed last. Each driver standing lists the
+`constructors` (`id` and `name`) the driver raced for in the season, in the
+order they raced for them, as Jolpica publishes it; a driver who changed team
+has more than one.
 
 Races and results are saved first. Standings replace the stored ones only when
 they are complete and from the same round as the latest results; otherwise the

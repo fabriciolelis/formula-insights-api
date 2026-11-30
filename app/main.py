@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import database
 from app.database import SessionLocal, ensure_schema_ready
@@ -16,6 +16,7 @@ from app.models import (
     ConstructorStanding,
     Driver,
     DriverStanding,
+    DriverStandingConstructor,
     Race,
     RaceResult,
 )
@@ -84,12 +85,21 @@ def season_races(year: int, session: Session = Depends(session_dependency)):
 
 @app.get("/seasons/{year}/standings/drivers")
 def driver_standings(year: int, session: Session = Depends(session_dependency)):
-    """Official driver standings, including sprint points and penalties, as published upstream."""
+    """Official driver standings, including sprint points and penalties, as published upstream.
+
+    Each driver carries the constructors they raced for in the season, in the
+    order they raced for them.
+    """
     rows = session.execute(
         select(DriverStanding, Driver)
         .join(Driver)
         .where(DriverStanding.season == year)
         .order_by(DriverStanding.position.is_(None), DriverStanding.position)
+        .options(
+            selectinload(DriverStanding.constructors).joinedload(
+                DriverStandingConstructor.constructor
+            )
+        )
     ).all()
     return [
         {
@@ -100,6 +110,10 @@ def driver_standings(year: int, session: Session = Depends(session_dependency)):
             "family_name": driver.family_name,
             "points": standing.points,
             "wins": standing.wins,
+            "constructors": [
+                {"id": row.constructor.id, "name": row.constructor.name}
+                for row in standing.constructors
+            ],
         }
         for standing, driver in rows
     ]
