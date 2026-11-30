@@ -9,8 +9,9 @@ from copy import deepcopy
 import httpx
 from pyrate_limiter import Duration, Limiter, Rate
 
-# ADR-006: stay under Jolpica's 4 requests/s burst and 500 requests/hour limits.
-REQUEST_RATES = [Rate(1, Duration.SECOND), Rate(450, Duration.HOUR)]
+# ADR-006: stay under Jolpica's 4 requests/s burst and 500 requests/hour limits,
+# and under its undocumented limit of about 20 requests a minute (amendment).
+REQUEST_RATES = [Rate(1, Duration.SECOND), Rate(18, Duration.MINUTE), Rate(450, Duration.HOUR)]
 
 # ADR-006 amendment: a 429 is retried after Retry-After, within these limits.
 RETRY_AFTER_DEFAULT = 60
@@ -24,8 +25,8 @@ def default_limiter() -> Limiter:
     """Return a limiter that paces requests as ADR-006 requires.
 
     Returns:
-        An in-memory limiter allowing at most 1 request per second and 450 per
-        rolling hour. It waits for capacity instead of failing.
+        An in-memory limiter allowing at most 1 request per second, 18 per
+        minute and 450 per rolling hour. It waits for capacity instead of failing.
     """
     return Limiter(REQUEST_RATES)
 

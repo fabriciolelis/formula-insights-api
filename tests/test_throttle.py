@@ -50,7 +50,7 @@ def read_season(client: JolpicaClient, season: int) -> None:
 def test_default_limits_match_adr_006():
     rates = [(rate.limit, rate.interval) for rate in default_limiter().buckets()[0].rates]
 
-    assert rates == [(1, 1_000), (450, 3_600_000)]
+    assert rates == [(1, 1_000), (18, 60_000), (450, 3_600_000)]
 
 
 def test_each_client_gets_its_own_default_limiter():

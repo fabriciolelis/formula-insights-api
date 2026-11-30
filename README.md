@@ -92,8 +92,9 @@ range in one command:
 uv run python -m app.cli 1950 2024
 ```
 
-Requests to Jolpica are paced to at most 1 per second and 450 per rolling hour
-(ADR-006), using [pyrate-limiter](https://github.com/vutran1710/PyrateLimiter).
+Requests to Jolpica are paced to at most 1 per second, 18 per minute and 450
+per rolling hour (ADR-006 and its amendment: Jolpica throttles at about 20 a
+minute, which its documentation does not state), using [pyrate-limiter](https://github.com/vutran1710/PyrateLimiter).
 Pacing lives in memory and is shared by every season of one command, so run a
 backfill as a single range rather than one command per season; it takes more
 than an hour by design. The import stops at the first season that fails and
@@ -101,10 +102,10 @@ exits with code 1 and a one-line reason, for example
 `Import of season 2023 failed: Jolpica rate limit exceeded (HTTP 429), retry after 600 s`.
 A `429` is retried after the time Jolpica asks for in `Retry-After` (60 seconds
 when it is missing), up to 5 times per request, with a warning for each wait;
-a wait above 120 seconds or a sixth `429` fails the import. Jolpica counts
-requests per IP, so on shared IPs such as GitHub-hosted runners other clients
-can use up the budget (ADR-006 amendment). Other errors are not retried; rerun
-from the failed season.
+a wait above 120 seconds or a sixth `429` fails the import. The retry is a
+safety net for limits that change or are shared by IP, such as on
+GitHub-hosted runners. Other errors are not retried; rerun from the failed
+season.
 
 To import the season of the current calendar year in UTC, as the daily import
 does, pass `current` instead of a year. It takes no last season, so the same
