@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "helmet.html" import driver %}
+{% from "helmet.html" import driver, last_team, podium %}
 {% block content %}
 <section class="card intro">
   <h1>Formula 1 history, served by a platform</h1>
@@ -11,25 +11,17 @@
 </section>
 <div class="cols">
   <section class="card">
-    <div class="label">Latest race · {{ latest.race.name }}</div>
-    <div class="podium">
-{% for place in [1, 0, 2] if latest.results | length > place %}
-{% set result = latest.results[place] %}
-      <div class="step{% if place == 0 %} first{% endif %}">
-        <div class="pos">P{{ place + 1 }}</div>
-        <div class="name">{{ driver(result.driver, result.constructor.id, 30) }}</div>
-        <div class="team">{{ result.constructor.name }}</div>
-      </div>
-{% endfor %}
-    </div>
+    <div class="label">Latest race · <a href="{{ root }}seasons/{{ latest.race.season }}/races/{{ latest.race.round }}/">{{ latest.race.name }}</a></div>
+    {{ podium(latest.results) }}
   </section>
   <section class="card">
     <div class="label">Championship</div>
     <table>
 {% for standing in top_five %}
-      <tr><td>{{ standing.position_text }}</td><td>{{ standing.given_name }} {{ standing.family_name }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
+      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
 {% endfor %}
     </table>
+    <a class="more" href="{{ root }}seasons/{{ latest.race.season }}/">Full standings →</a>
   </section>
 </div>
 {% endblock %}

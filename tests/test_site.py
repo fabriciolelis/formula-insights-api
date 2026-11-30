@@ -50,7 +50,7 @@ def test_season_page_lists_races_in_round_order_with_date_and_circuit(site):
     assert bahrain < saudi < abu_dhabi
     assert "2024-03-02" in season
     assert "Bahrain International Circuit" in season
-    assert season.count("Grand Prix</td>") == 24
+    assert season.count("Grand Prix</a></td>") == 24
 
 
 def test_about_page_explains_the_platform_and_links_its_repositories(site):
@@ -64,8 +64,8 @@ def test_home_introduces_the_project_with_the_latest_podium_and_the_top_five(sit
     assert "Formula 1 history, served by a platform" in home
     assert 'href="./about/"' in home
     assert "Abu Dhabi Grand Prix" in home
-    podium = [home.index(name) for name in ("Carlos Sainz", "Lando Norris", "Charles Leclerc")]
-    assert podium == sorted(podium), "podium reads P2, P1, P3"
+    podium = [home.index(name) for name in ("SAINZ", "NORRIS", "LECLERC")]
+    assert podium == sorted(podium), "podium reads P2, P1, P3, surnames first"
     top = home[home.index("Championship"):]
     order = [top.index(name) for name in ("Max Verstappen", "Lando Norris", "Charles Leclerc",
                                           "Oscar Piastri", "Carlos Sainz")]
@@ -153,3 +153,71 @@ def test_before_the_first_race_the_home_shows_the_last_season_with_results(sqlit
     assert "Lando Norris" in home and "Max Verstappen" in home
     assert "Australian Grand Prix" not in home
     assert 'href="2025/"' in page(tmp_path, "seasons")
+
+
+
+def section(html: str, start: str, end: str) -> str:
+    return html[html.index(start):html.index(end, html.index(start))]
+
+
+def test_the_season_page_leads_with_the_championship_then_the_calendar(site):
+    season = page(site, "seasons/2024")
+    champions = section(season, 'class="champions"', "</section>")
+    assert "Max Verstappen" in champions and "437" in champions
+    assert "63" in champions and "Lando Norris" in champions, "margin to P2"
+    assert "McLaren" in champions and "666" in champions
+    assert season.index('class="champions"') < season.index("Bahrain Grand Prix")
+    drivers = section(season, 'id="drivers"', "</table>")
+    assert drivers.index("Max Verstappen") < drivers.index("Lando Norris")
+    assert ">9<" in drivers, "wins"
+    constructors = section(season, 'id="constructors"', "</table>")
+    assert constructors.index("McLaren") < constructors.index("Ferrari")
+
+
+def test_a_driver_who_changed_team_wears_the_colour_of_the_last_one(site):
+    drivers = section(page(site, "seasons/2024"), 'id="drivers"', "</table>")
+    bearman = drivers[drivers.rindex("<tr", 0, drivers.index("Oliver Bearman")):]
+    bearman = bearman[:bearman.index("</tr>")]
+    assert 'fill="#b6babd"' in bearman, "Haas, his last team, not Ferrari"
+
+
+def test_each_race_links_to_its_results_in_finishing_order(site):
+    season = page(site, "seasons/2024")
+    assert season.count('href="races/') >= 24
+    results = page(site, "seasons/2024/races/1")
+    assert "Bahrain Grand Prix" in results
+    table = section(results, 'id="results"', "</table>")
+    order = [table.index(name) for name in ("Max Verstappen", "Sergio Pérez", "Carlos Sainz")]
+    assert order == sorted(order)
+    assert "Red Bull" in table and "Finished" in table and ">26<" in table
+
+
+def test_the_race_podium_leads_with_the_driver(site):
+    results = page(site, "seasons/2024/races/1")
+    podium = section(results, 'class="podium"', "</section>")
+    assert [podium.index(n) for n in ("PÉREZ", "VERSTAPPEN", "SAINZ")] == sorted(
+        podium.index(n) for n in ("PÉREZ", "VERSTAPPEN", "SAINZ"))
+    assert "Max" in podium and "Red Bull" in podium
+    assert podium.count("class=\"helmet\"") == 3, "a helmet per driver, no car"
+
+
+def test_non_classified_finishers_show_their_official_position_text(site):
+    brazil = section(page(site, "seasons/2024/races/21"), 'id="results"', "</table>")
+    hulkenberg = brazil[brazil.rindex("<tr", 0, brazil.index("Nico Hülkenberg")):]
+    assert hulkenberg.startswith("<tr><td>D</td>"), "disqualified in São Paulo in 2024"
+    albon = brazil[brazil.rindex("<tr", 0, brazil.index("Alexander Albon")):]
+    assert albon.startswith("<tr><td>W</td>"), "did not start"
+
+
+def test_a_race_without_results_says_so(sqlite_engine, tmp_path):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        session.add(Race(season=2025, round=1, name="Australian Grand Prix",
+                         race_date=date(2025, 3, 16), circuit_id="albert_park",
+                         circuit_name="Albert Park Grand Prix Circuit"))
+        session.commit()
+    with TestClient(app) as client:
+        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2025)
+
+    assert "No results yet" in page(tmp_path, "seasons/2025/races/1")
+    assert "No standings yet" in page(tmp_path, "seasons/2025")

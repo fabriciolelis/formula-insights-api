@@ -33,8 +33,16 @@ td.n{text-align:right}
 .step{background:#0f1115;border:1px solid #262b36;border-radius:10px;padding:16px 8px;text-align:center}
 .step.first{border-color:#ff4d4d;padding:28px 8px}
 .pos{font-size:28px;font-weight:800;color:#ff4d4d}
-.step .name{font-size:16px;font-weight:700;margin:8px 0 4px}
-.step.first .name{font-size:19px}
+.step .helmet{display:block;margin:8px auto 4px}
+.step .given{color:#aab;font-size:13px}
+.step .surname{font-size:16px;font-weight:800;letter-spacing:.5px;overflow-wrap:anywhere}
+.step.first .surname{font-size:19px}
+.champions{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.big{font-size:22px;font-weight:700;margin:4px 0}
+.stripe{display:inline-block;width:4px;height:14px;margin-right:8px;vertical-align:middle}
+.calendar,.race-podium + .card{margin-top:16px}
+td a{color:#fff}
+td a:hover{color:#ff4d4d}
 .team{color:#889}
 footer{color:#667;font-size:12px;margin-top:32px}
 footer a{text-decoration:underline}
@@ -47,8 +55,11 @@ main{padding:16px}
 .step{padding:12px 4px;min-width:0}
 .step.first{padding:18px 4px}
 .pos{font-size:22px}
-.step .driver{flex-direction:column;gap:4px}
-.step .name,.step.first .name{font-size:14px}
+.step .surname,.step.first .surname{font-size:14px}
+.champions{grid-template-columns:1fr}
+nav .races{display:none}
+.card{overflow-x:auto}
+td,th{padding:6px 4px}
 }
 </style>
 </head>
@@ -60,10 +71,12 @@ main{padding:16px}
   <a class="item{% if active == 'about' %} on{% endif %}" href="{{ root }}about/"><small>i</small>About</a>
 {% if year is defined %}
   <div class="section">{{ year }} season</div>
-  <a class="item{% if active == 'season' %} on{% endif %}" href="{{ root }}seasons/{{ year }}/"><small>★</small>Calendar</a>
-{% for race in races %}
-  <span class="item"><small>{{ race.round }}</small>{{ race.name | replace(" Grand Prix", "") }}</span>
+  <a class="item{% if active == 'season' %} on{% endif %}" href="{{ root }}seasons/{{ year }}/"><small>★</small>Championship</a>
+  <div class="races">
+{% for each in races %}
+  <a class="item{% if active == 'race' and each.round == race.round %} on{% endif %}" href="{{ root }}seasons/{{ year }}/races/{{ each.round }}/"><small>{{ each.round }}</small>{{ each.name | replace(" Grand Prix", "") }}</a>
 {% endfor %}
+  </div>
 {% endif %}
 </nav>
 <main>
