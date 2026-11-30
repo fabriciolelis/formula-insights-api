@@ -1,11 +1,66 @@
 {% extends "base.html" %}
+{% from "helmet.html" import driver, last_team %}
 {% block title %}{{ year }} season · Formula Insights{% endblock %}
 {% block content %}
 <h1>{{ year }} season</h1>
-<table>
-  <tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr>
-{% for race in races %}
-  <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td>{{ race.name }}</td><td>{{ race.circuit.name }}</td></tr>
+{% if drivers %}
+<section class="champions">
+{% set champion = drivers[0] %}
+  <div class="card">
+    <div class="label">Drivers' champion</div>
+    <div class="big">{{ driver(champion, last_team(champion), 30) }}</div>
+    {{ "%g" | format(champion.points) }} pts · {{ champion.wins }} wins
+  </div>
+{% if drivers | length > 1 %}
+{% set second = drivers[1] %}
+  <div class="card">
+    <div class="label">Margin to P2</div>
+    <div class="big">{{ "%g" | format(champion.points - second.points) }} pts</div>
+    over {{ second.given_name }} {{ second.family_name }}
+  </div>
+{% endif %}
+{% if constructors %}
+  <div class="card">
+    <div class="label">Constructors' champion</div>
+    <div class="big"><span class="stripe" style="background:{{ constructors[0].id | team_colour }}"></span>{{ constructors[0].name }}</div>
+    {{ "%g" | format(constructors[0].points) }} pts
+  </div>
+{% endif %}
+</section>
+<div class="cols">
+  <section class="card">
+    <div class="label">Drivers</div>
+    <table id="drivers">
+      <tr><th>Pos</th><th>Driver</th><th class="n">Wins</th><th class="n">Pts</th></tr>
+{% for standing in drivers %}
+      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
 {% endfor %}
-</table>
+    </table>
+  </section>
+  <section class="card">
+    <div class="label">Constructors</div>
+{% if constructors %}
+    <table id="constructors">
+      <tr><th>Pos</th><th>Constructor</th><th class="n">Wins</th><th class="n">Pts</th></tr>
+{% for standing in constructors %}
+      <tr><td>{{ standing.position_text }}</td><td><span class="stripe" style="background:{{ standing.id | team_colour }}"></span>{{ standing.name }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
+{% endfor %}
+    </table>
+{% else %}
+    <p class="team">No constructors' championship this season.</p>
+{% endif %}
+  </section>
+</div>
+{% else %}
+<p class="team">No standings yet.</p>
+{% endif %}
+<section class="card calendar">
+  <div class="label">Calendar</div>
+  <table>
+    <tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr>
+{% for race in races %}
+    <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td><a href="races/{{ race.round }}/">{{ race.name }}</a></td><td>{{ race.circuit.name }}</td></tr>
+{% endfor %}
+  </table>
+</section>
 {% endblock %}

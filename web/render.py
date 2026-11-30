@@ -48,7 +48,12 @@ def render_site(
     if not seasons:
         raise ValueError(f"no season from {FIRST_SEASON} to {current_year} has races")
     common = {"data_date": data_date}
-    latest = _latest_race(client, races)
+    results = {
+        (year, race["round"]): _get(client, f"/seasons/{year}/races/{race['round']}/results")
+        for year, season_races in races.items()
+        for race in season_races
+    }
+    latest = _latest_race(races, results)
     top_five = _get(client, f"/seasons/{latest['race']['season']}/standings/drivers")[:5]
     _write(out, "", "home.html", latest=latest, top_five=top_five, active="home", **common)
     _write(out, "about", "about.html", active="about", **common)
@@ -56,19 +61,28 @@ def render_site(
     for year, season_races in races.items():
         _write(
             out, f"seasons/{year}", "season.html",
-            year=year, races=season_races, active="season", **common,
+            year=year, races=season_races, active="season",
+            drivers=_get(client, f"/seasons/{year}/standings/drivers"),
+            constructors=_get(client, f"/seasons/{year}/standings/constructors"),
+            **common,
         )
+        for race in season_races:
+            _write(
+                out, f"seasons/{year}/races/{race['round']}", "race.html",
+                year=year, races=season_races, race=race, active="race",
+                results=results[(year, race["round"])], **common,
+            )
 
 
-def _latest_race(client: httpx.Client, races: dict[int, list[dict]]) -> dict:
+def _latest_race(races: dict[int, list[dict]], results: dict[tuple[int, int], list]) -> dict:
     """The most recent race that has results, looking back across seasons.
 
     Before the first race of a season, the latest results are last season's.
     """
     for year in sorted(races, reverse=True):
         for race in reversed(races[year]):
-            if results := _get(client, f"/seasons/{year}/races/{race['round']}/results"):
-                return {"race": race, "results": results}
+            if race_results := results[(year, race["round"])]:
+                return {"race": race, "results": race_results}
     raise ValueError("no race has results")
 
 

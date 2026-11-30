@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "helmet.html" import driver, podium %}
+{% block title %}{{ year }} {{ race.name }} · Formula Insights{% endblock %}
+{% block content %}
+<h1>{{ race.name }}</h1>
+<p class="team">{{ year }} · Round {{ race.round }} · {{ race.date }} · {{ race.circuit.name }}</p>
+{% if results %}
+<section class="card race-podium">
+{{ podium(results) }}
+</section>
+<section class="card">
+  <div class="label">Classification</div>
+  <table id="results">
+    <tr><th>Pos</th><th>Driver</th><th>Constructor</th><th>Status</th><th class="n">Pts</th></tr>
+{% for result in results %}
+    <tr><td>{{ result.position_text }}</td><td>{{ driver(result.driver, result.constructor.id) }}</td><td><span class="stripe" style="background:{{ result.constructor.id | team_colour }}"></span>{{ result.constructor.name }}</td><td>{{ result.status }}</td><td class="n">{{ "%g" | format(result.points) }}</td></tr>
+{% endfor %}
+  </table>
+</section>
+{% else %}
+<p class="team">No results yet.</p>
+{% endif %}
+{% endblock %}

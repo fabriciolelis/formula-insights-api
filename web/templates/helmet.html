@@ -6,3 +6,25 @@
 {% macro driver(person, constructor_id, size=22) -%}
 <span class="driver">{{ helmet(constructor_id, size) }}{{ person.given_name }} {{ person.family_name }}</span>
 {%- endmacro %}
+
+{# The colour of a driver's standings row: their last team of the season (#45). #}
+{% macro last_team(standing) -%}
+{{ standing.constructors[-1].id if standing.constructors else "" }}
+{%- endmacro %}
+
+{# P2, P1, P3. Each step leads with the driver: helmet above, given name small,
+   surname large, team below; long given names never squeeze the surname. #}
+{% macro podium(results) -%}
+<div class="podium">
+{% for place in [1, 0, 2] if results | length > place %}
+{% set result = results[place] %}
+  <div class="step{% if place == 0 %} first{% endif %}">
+    <div class="pos">P{{ place + 1 }}</div>
+    {{ helmet(result.constructor.id, 34) }}
+    <div class="given">{{ result.driver.given_name }}</div>
+    <div class="surname">{{ result.driver.family_name | upper }}</div>
+    <div class="team">{{ result.constructor.name }}</div>
+  </div>
+{% endfor %}
+</div>
+{%- endmacro %}
