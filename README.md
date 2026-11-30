@@ -165,6 +165,23 @@ those with races get a page. Every page is a directory with an `index.html` and
 every link is relative, so the site works under any path. Jinja is installed
 only with the `web` extra; the container image does not include it.
 
+### Publication
+
+The **Publication** workflow publishes the public site to
+<https://fabriciolelis.github.io/formula-insights-api/> every day at 07:00 UTC
+and on demand (ADR-010). It imports the current season with the image the
+`local` environment runs, renders the site with the renderer of the same
+commit, and deploys it to GitHub Pages; a failing step stops before
+deployment, so the previous publication stays online. Its import is part of the
+publication, not a daily import, and is not in the ingestion signal. The
+`simulate_failure` input is a drill: it fails after rendering, before
+deployment. The same steps run locally with Docker and uv, from a checkout of
+the image's commit:
+
+```shell
+scripts/publish-site.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> <checkout-of-tag> site
+```
+
 ### Historical data dump
 
 Each publication of the public site restores a dump of every season from 1950
