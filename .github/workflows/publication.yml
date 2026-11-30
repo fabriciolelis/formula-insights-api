@@ -1,0 +1,112 @@
+name: Publication
+
+# Publishes the public site to GitHub Pages once a day (ADR-010): imports the
+# current season with the API image the local environment runs, renders the
+# site with the renderer of the same commit, and deploys it. A failure stops
+# before deployment, so the previous publication stays online.
+on:
+  schedule:
+    - cron: "0 7 * * *" # an hour after the local environment's daily import
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: Drill — fail after rendering, before deployment
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publication
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Import and render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read the image the local environment runs
+        id: image
+        run: |
+          overlay=https://raw.githubusercontent.com/fabriciolelis/platform-gitops/main/applications/formula-insights/overlays/local/kustomization.yaml
+          tag=$(curl --fail --silent --show-error "$overlay" \
+            | yq '.images[] | select(.name == "ghcr.io/fabriciolelis/formula-insights-api") | .newTag')
+          if ! [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unexpected image tag in the local overlay: '$tag'"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/fabriciolelis/formula-insights-api:$tag" >> "$GITHUB_OUTPUT"
+
+      # The renderer comes from the same commit as the image, so the site and
+      # the API contract it reads are one release.
+      - name: Check out the renderer of the same release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.image.outputs.tag }}
+          path: release
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.1
+
+      - name: Import and render
+        id: render
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          docker pull --quiet "$IMAGE"
+          scripts/publish-site.sh "$IMAGE" release site | tee render.log
+          echo "data_date=$(tail -n 1 render.log)" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize the publication
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          DATA_DATE: ${{ steps.render.outputs.data_date }}
+        run: |
+          {
+            echo "## Publication"
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Image | \`$IMAGE\` |"
+            echo "| Data as of | $DATA_DATE |"
+            echo "| Pages | $(find site -name index.html | wc -l) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Drill — fail before deployment
+        if: inputs.simulate_failure
+        run: |
+          echo "::error::Drill: failing after rendering, before deployment; the previous publication stays online."
+          exit 1
+
+      - name: Keep the site for deployment
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
