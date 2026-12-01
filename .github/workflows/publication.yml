@@ -6,7 +6,9 @@ name: Publication
 # before deployment, so the previous publication stays online.
 on:
   schedule:
-    - cron: "0 7 * * *" # an hour after the local environment's daily import
+    # Not on the hour: GitHub delays or drops scheduled runs at the start of
+    # the hour under load; the first 07:00 run (2026-12-01) never started.
+    - cron: "17 7 * * *" # after the local environment's daily import
   workflow_dispatch:
     inputs:
       simulate_failure:

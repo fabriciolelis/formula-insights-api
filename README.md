@@ -172,7 +172,7 @@ only with the `web` extra; the container image does not include it.
 ### Publication
 
 The **Publication** workflow publishes the public site to
-<https://fabriciolelis.github.io/formula-insights-api/> every day at 07:00 UTC
+<https://fabriciolelis.github.io/formula-insights-api/> every day at 07:17 UTC
 and on demand (ADR-010). It imports the current season with the image the
 `local` environment runs, renders the site with the renderer of the same
 commit, and deploys it to GitHub Pages; a failing step stops before
