@@ -173,9 +173,11 @@ only with the `web` extra; the container image does not include it.
 
 The **Publication** workflow publishes the public site to
 <https://fabriciolelis.github.io/formula-insights-api/> every day at 07:17 UTC
-and on demand (ADR-010). It imports the current season with the image the
-`local` environment runs, renders the site with the renderer of the same
-commit, and deploys it to GitHub Pages; a failing step stops before
+and on demand (ADR-010). It restores the historical data dump from the newest
+`data-*` Release, applies the migrations of the image the `local` environment
+runs, imports the current season with that image, renders the site with the
+renderer of the same commit, and deploys it to GitHub Pages; a missing dump, a
+dump that does not restore or migrate, or any other failing step stops before
 deployment, so the previous publication stays online. Its import is part of the
 publication, not a daily import, and is not in the ingestion signal. The
 `simulate_failure` input is a drill: it fails after rendering, before
@@ -183,8 +185,10 @@ deployment. The same steps run locally with Docker and uv, from a checkout of
 the image's commit:
 
 ```shell
-scripts/publish-site.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> <checkout-of-tag> site
+scripts/publish-site.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> <checkout-of-tag> site formula-insights-1950-2026.dump
 ```
+
+Without the last argument, the site has only the current season.
 
 ### Historical data dump
 
