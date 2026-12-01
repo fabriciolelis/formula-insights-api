@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Render the public site for one publication (ADR-010, #42).
+# Render the public site for one publication (ADR-010, #42, #44).
 #
-#   scripts/publish-site.sh IMAGE RENDERER_DIR OUTPUT_DIR
+#   scripts/publish-site.sh IMAGE RENDERER_DIR OUTPUT_DIR [DUMP_FILE]
 #
 # IMAGE is the API image the local environment runs; RENDERER_DIR is a checkout
 # of the same commit, so the renderer and the API it reads are one release.
 # Runs with Docker and uv only, so the workflow and a local check run the same
 # steps:
-#   1. start an empty PostgreSQL 16 and apply IMAGE's migrations (ADR-007);
+#   1. start an empty PostgreSQL 16, restore DUMP_FILE into it when given (the
+#      historical data dump, #44), and apply IMAGE's migrations on top
+#      (ADR-007); a dump that does not restore or migrate fails the run;
 #   2. import the current season with IMAGE's importer, paced (ADR-006). This is
 #      part of the publication, not a daily import, and is not in the ingestion
 #      signal;
@@ -17,11 +19,15 @@
 # data as its last line.
 set -euo pipefail
 
-if [ "$#" -ne 3 ]; then
-  echo "usage: $0 IMAGE RENDERER_DIR OUTPUT_DIR" >&2
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+  echo "usage: $0 IMAGE RENDERER_DIR OUTPUT_DIR [DUMP_FILE]" >&2
   exit 2
 fi
-image=$1 renderer=$2
+image=$1 renderer=$2 dump=${4:-}
+if [ -n "$dump" ] && [ ! -s "$dump" ]; then
+  echo "Historical data dump not found or empty: $dump" >&2
+  exit 1
+fi
 output=$(realpath -m "$3")  # the renderer runs from RENDERER_DIR
 
 # Same image as the local environment's database (platform-gitops postgres overlay).
@@ -61,6 +67,10 @@ done
 if [ "$ready" != true ]; then
   echo "PostgreSQL did not become ready" >&2
   exit 1
+fi
+if [ -n "$dump" ]; then
+  echo "Restoring $dump"
+  docker exec -i "$run-db" pg_restore -U "$DB_USER" -d "$DB" --no-owner --exit-on-error < "$dump"
 fi
 docker run --rm --network "$run" --env DATABASE_URL="$database_url" "$image" alembic upgrade head
 docker run --rm --network "$run" --env DATABASE_URL="$database_url" "$image" python -m app.cli current

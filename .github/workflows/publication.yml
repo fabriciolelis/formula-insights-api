@@ -64,18 +64,38 @@ jobs:
       - name: Install uv
         run: python -m pip install uv==0.13.1
 
+      # The newest data-* Release holds every season from 1950 (ADR-010, #44).
+      - name: Download the historical data dump
+        id: dump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release list --limit 100 --json tagName,createdAt             --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | last | .tagName // empty')
+          if [ -z "$tag" ]; then
+            echo "::error::No data-* Release with a historical data dump."
+            exit 1
+          fi
+          gh release download "$tag" --pattern 'formula-insights-*.dump' --dir dump
+          file=$(ls dump/formula-insights-*.dump)
+          echo "release=$tag" >> "$GITHUB_OUTPUT"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "Dump: $file from Release $tag"
+
       - name: Import and render
         id: render
         env:
           IMAGE: ${{ steps.image.outputs.image }}
+          DUMP: ${{ steps.dump.outputs.file }}
         run: |
           docker pull --quiet "$IMAGE"
-          scripts/publish-site.sh "$IMAGE" release site | tee render.log
+          scripts/publish-site.sh "$IMAGE" release site "$DUMP" | tee render.log
           echo "data_date=$(tail -n 1 render.log)" >> "$GITHUB_OUTPUT"
 
       - name: Summarize the publication
         env:
           IMAGE: ${{ steps.image.outputs.image }}
+          RELEASE: ${{ steps.dump.outputs.release }}
           DATA_DATE: ${{ steps.render.outputs.data_date }}
         run: |
           {
@@ -83,6 +103,7 @@ jobs:
             echo "| | |"
             echo "| --- | --- |"
             echo "| Image | \`$IMAGE\` |"
+            echo "| Historical data | Release \`$RELEASE\` |"
             echo "| Data as of | $DATA_DATE |"
             echo "| Pages | $(find site -name index.html | wc -l) |"
           } >> "$GITHUB_STEP_SUMMARY"
