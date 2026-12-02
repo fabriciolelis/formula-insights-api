@@ -61,6 +61,8 @@ TEAM = {"alpine": "#0093cc", "aston_martin": "#229971", "ferrari": "#e8002d",
 STYLE = re.search(r"<style>.*?</style>",
                   (ROOT / "web/templates/base.html").read_text(encoding="utf-8"), re.S).group(0)
 EXTRA = """<style>
+th.n{text-align:right}
+.leader{font-size:11px;color:#ff4d4d;border:1px solid #ff4d4d55;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:600}
 .flag{width:20px;height:15px;border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px #0006;flex:none}
 .flag.big{width:28px;height:21px}
 .decade{margin-bottom:20px}.decade h2{font-size:14px;color:#889;margin:0 0 8px;font-weight:600}
@@ -101,6 +103,12 @@ def load():
         select s.season, c.id, c.name from constructor_standings s
         join constructors c on c.id = s.constructor_id where s.position = 1""")}
     races = dict(db.execute("select season, count(*) from races group by season"))
+    # A season is finished when its last round has results; otherwise its
+    # standings show a leader, not a champion.
+    finished = {season for (season,) in db.execute("""
+        select r.season from races r
+        where r.round = (select max(round) from races x where x.season = r.season)
+          and exists (select 1 from race_results rr where rr.race_id = r.id)""")}
     drivers = list(db.execute("""
         select s.position_text, d.given_name, d.family_name, d.nationality, s.wins, s.points,
                (select c.constructor_id from driver_standing_constructors c
@@ -113,7 +121,8 @@ def load():
     cal = [(int(r["round"]), r["date"], r["raceName"], r["Circuit"]["circuitName"],
             r["Circuit"]["Location"]["locality"], r["Circuit"]["Location"]["country"])
            for r in fixture["MRData"]["RaceTable"]["Races"]]
-    return {"champs": champs, "cons": cons, "races": races, "drivers": drivers, "cal": cal}
+    return {"champs": champs, "cons": cons, "races": races, "drivers": drivers, "cal": cal,
+            "finished": finished}
 
 
 D: dict = {}
@@ -155,9 +164,10 @@ def seasons_c():
     for y in sorted(D["races"], reverse=True):
         c = D["champs"].get(y)
         con = D["cons"].get(y)
+        live = "" if y in D["finished"] else "<span class='leader'>LEADER</span>"
         rows += (f"<tr><td class='yr'><a href='/seasons/{y}/'>{y}</a></td>"
-                 f"<td>{('<span class=driver>' + helmet(c['team']) + flag(c['nat']) + e(c['name']) + '</span>') if c else '—'}</td>"
-                 f"<td>{('<span class=stripe style=background:' + TEAM.get(con[0], '#8a8f98') + '></span>' + e(con[1])) if con else '—'}</td>"
+                 f"<td>{('<span class=driver>' + helmet(c['team']) + flag(c['nat']) + e(c['name']) + '</span>' + live) if c else '—'}</td>"
+                 f"<td>{('<span class=stripe style=background:' + TEAM.get(con[0], '#8a8f98') + '></span>' + e(con[1]) + live) if con else '—'}</td>"
                  f"<td class='n'>{D['races'][y]}</td></tr>")
     body = ("<h1>Seasons</h1><section class='card'><table class='tl'><tr><th>Season</th><th>Drivers' champion</th>"
             f"<th>Constructors' champion</th><th class='n'>Races</th></tr>{rows}</table></section>")
