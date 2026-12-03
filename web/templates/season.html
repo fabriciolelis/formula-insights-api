@@ -7,7 +7,7 @@
 <section class="champions">
 {% set champion = drivers[0] %}
   <div class="card">
-    <div class="label">Drivers' champion</div>
+    <div class="label">{{ "Drivers' champion" if finished else "Leader of the drivers' championship" }}</div>
     <div class="big">{{ driver(champion, last_team(champion), 30) }}</div>
     {{ "%g" | format(champion.points) }} pts · {{ champion.wins }} wins
   </div>
@@ -21,7 +21,7 @@
 {% endif %}
 {% if constructors %}
   <div class="card">
-    <div class="label">Constructors' champion</div>
+    <div class="label">{{ "Constructors' champion" if finished else "Leader of the constructors' championship" }}</div>
     <div class="big"><span class="stripe" style="background:{{ constructors[0].id | team_colour }}"></span>{{ constructors[0].name }}</div>
     {{ "%g" | format(constructors[0].points) }} pts
   </div>

@@ -34,7 +34,8 @@ def render_site(
         out: The directory to write the site into.
         data_date: When the site's data was taken, shown on every page.
         current_year: The last season to look for; seasons from 1950 up to it
-            that have no races are left out.
+            that have no races are left out. A season is finished when its last
+            round has results; until then its standings show leaders.
 
     Raises:
         ValueError: If no season has races, so a publication never replaces
@@ -57,14 +58,24 @@ def render_site(
     top_five = _get(client, f"/seasons/{latest['race']['season']}/standings/drivers")[:5]
     _write(out, "", "home.html", latest=latest, top_five=top_five, active="home", **common)
     _write(out, "about", "about.html", active="about", **common)
-    _write(out, "seasons", "seasons.html", seasons=seasons, active="seasons", **common)
+    standings = {
+        year: {
+            "drivers": _get(client, f"/seasons/{year}/standings/drivers"),
+            "constructors": _get(client, f"/seasons/{year}/standings/constructors"),
+            "finished": bool(results[(year, season_races[-1]["round"])]),
+            "race_count": len(season_races),
+        }
+        for year, season_races in races.items()
+    }
+    _write(
+        out, "seasons", "seasons.html",
+        seasons=[{"year": year, **standings[year]} for year in reversed(seasons)],
+        active="seasons", **common,
+    )
     for year, season_races in races.items():
         _write(
             out, f"seasons/{year}", "season.html",
-            year=year, races=season_races, active="season",
-            drivers=_get(client, f"/seasons/{year}/standings/drivers"),
-            constructors=_get(client, f"/seasons/{year}/standings/constructors"),
-            **common,
+            year=year, races=season_races, active="season", **standings[year], **common,
         )
         for race in season_races:
             _write(

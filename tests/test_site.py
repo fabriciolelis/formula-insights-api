@@ -4,11 +4,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from app import database
 from app.importer import Importer
 from app.main import app
-from app.models import Race
+from app.models import ConstructorStanding, Race
 from tests.fixtures.jolpica.client import FixtureJolpicaClient
 from web.__main__ import main
 from web.render import render_site
@@ -221,3 +222,44 @@ def test_a_race_without_results_says_so(sqlite_engine, tmp_path):
 
     assert "No results yet" in page(tmp_path, "seasons/2025/races/1")
     assert "No standings yet" in page(tmp_path, "seasons/2025")
+
+
+def season_row(seasons: str, year: int) -> str:
+    row = seasons[seasons.rindex("<tr", 0, seasons.index(f'href="{year}/"')):]
+    return row[:row.index("</tr>")]
+
+
+def test_the_seasons_page_is_a_table_of_champions(site):
+    seasons = page(site, "seasons")
+    row = season_row(seasons, 2024)
+    assert "Max Verstappen" in row and "McLaren" in row
+    assert ">24<" in row, "number of races"
+    assert "Leader" not in seasons
+
+
+def render_2024_with(tmp_path, change) -> Path:
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        change(session)
+        session.commit()
+    with TestClient(app) as client:
+        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024)
+    return tmp_path
+
+
+def test_a_season_whose_last_round_has_no_results_shows_its_leaders(sqlite_engine, tmp_path):
+    out = render_2024_with(tmp_path, lambda session: session.add(Race(
+        season=2024, round=25, name="Extra Grand Prix", race_date=date(2024, 12, 15),
+        circuit_id="extra", circuit_name="Extra Circuit")))
+
+    row = season_row(page(out, "seasons"), 2024)
+    assert "Leader" in row and "Max Verstappen" in row
+    season = page(out, "seasons/2024")
+    assert "Leader" in season and "Drivers' champion" not in season
+
+
+def test_a_season_without_a_constructors_championship_says_so(sqlite_engine, tmp_path):
+    out = render_2024_with(tmp_path, lambda session: session.execute(delete(ConstructorStanding)))
+
+    row = season_row(page(out, "seasons"), 2024)
+    assert "No constructors' championship" in row
