@@ -1,10 +1,20 @@
 {% extends "base.html" %}
+{% from "helmet.html" import driver, last_team %}
 {% block title %}Seasons · Formula Insights{% endblock %}
 {% block content %}
 <h1>Seasons</h1>
-<ul>
-{% for year in seasons %}
-  <li><a href="{{ year }}/">{{ year }}</a></li>
+<section class="card">
+  <table class="seasons">
+    <tr><th>Season</th><th>Drivers' champion</th><th>Constructors' champion</th><th class="n">Races</th></tr>
+{% for season in seasons %}
+{% set leader = "" if season.finished else '<span class="leader">Leader</span>' %}
+    <tr>
+      <td class="year"><a href="{{ season.year }}/">{{ season.year }}</a></td>
+      <td>{% if season.drivers %}{{ driver(season.drivers[0], last_team(season.drivers[0])) }}{{ leader | safe }}{% else %}<span class="team">No standings yet</span>{% endif %}</td>
+      <td>{% if season.constructors %}<span class="stripe" style="background:{{ season.constructors[0].id | team_colour }}"></span>{{ season.constructors[0].name }}{{ leader | safe }}{% else %}<span class="team">No constructors' championship</span>{% endif %}</td>
+      <td class="n">{{ season.race_count }}</td>
+    </tr>
 {% endfor %}
-</ul>
+  </table>
+</section>
 {% endblock %}
