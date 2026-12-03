@@ -2,11 +2,20 @@
 {% block title %}About · Formula Insights{% endblock %}
 {% block content %}
 <h1>About this site</h1>
-<p>Formula Insights is a portfolio project in platform engineering. This site is
-generated once a day from the Formula Insights API, using the release the
-platform's <code>local</code> environment runs, and published to GitHub Pages.
-The data comes from Jolpica F1. Country flags are from
-<a href="https://github.com/lipis/flag-icons">flag-icons</a>, under the MIT licence.</p>
+<p>Formula Insights is a portfolio project in platform engineering. Its Formula 1
+data comes from Jolpica F1 and is published under CC BY-NC-SA 4.0. Country flags are
+from <a href="https://github.com/lipis/flag-icons">flag-icons</a>, under the MIT licence.</p>
+<p>A GitHub Actions workflow builds every page. It restores past seasons from the
+latest data dump, imports the current season from Jolpica, and renders the pages
+from the API. The API image and the renderer come from the same release the local
+environment runs. The workflow is scheduled once a day, though GitHub sometimes
+starts it late, and it can also be run by hand. If a run fails, the previous pages
+stay online.</p>
+<p>The local environment is a k3d cluster on the maintainer's laptop. Argo CD keeps
+it in step with the platform-gitops repository, so the cluster runs PostgreSQL, the
+API, a daily import of the current season, and Prometheus, which tracks the
+service-level objectives. Nothing runs in the cloud yet: AWS is planned once its
+cost controls are in place.</p>
 <ul>
   <li><a href="https://github.com/fabriciolelis/formula-insights-api">formula-insights-api</a>: the API, the importer and this site</li>
   <li><a href="https://github.com/fabriciolelis/platform-gitops">platform-gitops</a>: what each environment runs, delivered by Argo CD</li>

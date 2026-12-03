@@ -2,11 +2,12 @@
 {% from "helmet.html" import driver, last_team, podium with context %}
 {% block content %}
 <section class="card intro">
-  <h1>Formula 1 history, served by a platform</h1>
-  <p>Every Formula 1 season since 1950, imported from Jolpica F1 and served by the
-  Formula Insights API. This site is regenerated every day from the release the
-  platform runs; the platform itself is built with Kubernetes, Argo CD,
-  Terraform and Prometheus.</p>
+  <h1>Formula 1 history, from a platform engineering project</h1>
+  <p>Every Formula 1 season since 1950, from Jolpica F1. These pages are static
+  files rebuilt in CI from the same release of the Formula Insights API that runs
+  in the platform's local environment, a Kubernetes cluster where Argo CD deploys
+  the API and its importer from Git and Prometheus monitors them. Each page's
+  footer shows when its data was taken.</p>
   <p><a href="{{ root }}about/">How it works →</a></p>
 </section>
 <div class="cols">

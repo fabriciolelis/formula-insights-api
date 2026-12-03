@@ -63,7 +63,7 @@ def test_about_page_explains_the_platform_and_links_its_repositories(site):
 
 def test_home_introduces_the_project_with_the_latest_podium_and_the_top_five(site):
     home = page(site, "")
-    assert "Formula 1 history, served by a platform" in home
+    assert "Formula 1 history, from a platform engineering project" in home
     assert 'href="./about/"' in home
     assert "Abu Dhabi Grand Prix" in home
     podium = [home.index(name) for name in ("SAINZ", "NORRIS", "LECLERC")]
@@ -325,3 +325,12 @@ def test_driver_standings_show_the_last_team(site):
     drivers = section(page(site, "seasons/2024"), 'id="drivers"', "</table>")
     assert "Haas F1 Team" in row_of(drivers, "Oliver Bearman")
     assert "Ferrari" not in row_of(drivers, "Oliver Bearman")
+
+
+def test_the_home_and_about_texts_claim_nothing_the_platform_does_not_do(site):
+    for text in (page(site, ""), page(site, "about")):
+        assert "Terraform" not in text, "no Terraform is applied yet (ADR-004)"
+        assert "every day" not in text, "GitHub does not guarantee the daily schedule"
+    about = page(site, "about")
+    assert "k3d cluster on the maintainer's laptop" in about
+    assert "Nothing runs in the cloud yet" in about
