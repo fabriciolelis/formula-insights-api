@@ -124,6 +124,9 @@ class Importer:
         race.race_date = date.fromisoformat(payload["date"])
         race.circuit_id = circuit["circuitId"]
         race.circuit_name = circuit["circuitName"]
+        location = circuit.get("Location", {})
+        race.circuit_locality = location.get("locality")
+        race.circuit_country = location.get("country")
         self.session.add(race)
         self.session.flush()
         return race, created
