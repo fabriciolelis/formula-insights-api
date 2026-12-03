@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "helmet.html" import driver, last_team %}
+{% from "helmet.html" import driver, last_team, flag, last_team_name with context %}
 {% block title %}{{ year }} season · Formula Insights{% endblock %}
 {% block content %}
 <h1>{{ year }} season</h1>
@@ -31,9 +31,9 @@
   <section class="card">
     <div class="label">Drivers</div>
     <table id="drivers">
-      <tr><th>Pos</th><th>Driver</th><th class="n">Wins</th><th class="n">Pts</th></tr>
+      <tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n">Pts</th></tr>
 {% for standing in drivers %}
-      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
+      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="team">{{ last_team_name(standing) }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
 {% endfor %}
     </table>
   </section>
@@ -59,7 +59,7 @@
   <table>
     <tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr>
 {% for race in races %}
-    <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td><a href="races/{{ race.round }}/">{{ race.name }}</a></td><td>{{ race.circuit.name }}</td></tr>
+    <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td><span class="driver">{{ flag(race.circuit.country | country_flag, race.circuit.country) }}<a href="races/{{ race.round }}/">{{ race.name }}</a></span></td><td>{{ race.circuit.name }}{% if race.circuit.country %}<div class="team">{{ race.circuit.locality }}, {{ race.circuit.country }}</div>{% endif %}</td></tr>
 {% endfor %}
   </table>
 </section>

@@ -5,6 +5,7 @@ database (ADR-010). Every page is a directory with an `index.html`, and every
 internal link is relative, so the site works under any path on GitHub Pages.
 """
 
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import httpx
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from web.colours import team_colour
+from web.flags import country_flag, nationality_flag
 
 FIRST_SEASON = 1950
 
@@ -22,6 +24,10 @@ env = Environment(
     lstrip_blocks=True,
 )
 env.filters["team_colour"] = team_colour
+env.filters["nationality_flag"] = nationality_flag
+env.filters["country_flag"] = country_flag
+
+STATIC = Path(__file__).parent / "static"
 
 
 def render_site(
@@ -49,6 +55,7 @@ def render_site(
     if not seasons:
         raise ValueError(f"no season from {FIRST_SEASON} to {current_year} has races")
     common = {"data_date": data_date}
+    shutil.copytree(STATIC / "flags", out / "flags", dirs_exist_ok=True)
     results = {
         (year, race["round"]): _get(client, f"/seasons/{year}/races/{race['round']}/results")
         for year, season_races in races.items()
