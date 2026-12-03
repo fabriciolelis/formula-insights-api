@@ -87,8 +87,8 @@ def season_races(year: int, session: Session = Depends(session_dependency)):
 def driver_standings(year: int, session: Session = Depends(session_dependency)):
     """Official driver standings, including sprint points and penalties, as published upstream.
 
-    Each driver carries the constructors they raced for in the season, in the
-    order they raced for them.
+    Each driver carries their nationality as Jolpica publishes it, and the
+    constructors they raced for in the season, in the order they raced for them.
     """
     rows = session.execute(
         select(DriverStanding, Driver)
@@ -108,6 +108,7 @@ def driver_standings(year: int, session: Session = Depends(session_dependency)):
             "id": driver.id,
             "given_name": driver.given_name,
             "family_name": driver.family_name,
+            "nationality": driver.nationality,
             "points": standing.points,
             "wins": standing.wins,
             "constructors": [
@@ -164,6 +165,7 @@ def race_results(year: int, round_number: int, session: Session = Depends(sessio
                 "id": driver.id,
                 "given_name": driver.given_name,
                 "family_name": driver.family_name,
+                "nationality": driver.nationality,
             },
             "constructor": {"id": constructor.id, "name": constructor.name},
         }

@@ -142,3 +142,36 @@ def test_reimporting_a_season_keeps_one_row_per_driver_and_constructor(sqlite_en
         Importer(session, FixtureJolpicaClient()).import_season(2024)
         Importer(session, FixtureJolpicaClient()).import_season(2024)
         assert count(session, DriverStandingConstructor) == 25  # 24 drivers, Bearman twice
+
+
+def test_driver_standings_and_results_carry_each_drivers_nationality(sqlite_engine):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+
+    with TestClient(app) as client:
+        drivers = {d["id"]: d for d in client.get("/seasons/2024/standings/drivers").json()}
+        results = client.get("/seasons/2024/races/1/results").json()
+
+    assert drivers["max_verstappen"]["nationality"] == "Dutch"
+    assert drivers["hamilton"]["nationality"] == "British"
+    assert results[0]["driver"]["nationality"] == "Dutch"
+
+
+def test_a_driver_without_a_known_nationality_has_none(sqlite_engine):
+    class NoNationalityJolpica(FakeJolpica):
+        def driver_standings(self, season):
+            table = super().driver_standings(season)
+            del table["standings"][0]["Driver"]["nationality"]
+            return table
+
+        def results(self, season):
+            rows = super().results(season)
+            del rows[0]["Results"][0]["Driver"]["nationality"]
+            return rows
+
+    with database.SessionLocal() as session:
+        Importer(session, NoNationalityJolpica()).import_season(2024)
+
+    with TestClient(app) as client:
+        assert client.get("/seasons/2024/standings/drivers").json()[0]["nationality"] is None
+        assert client.get("/seasons/2024/races/1/results").json()[0]["driver"]["nationality"] is None
