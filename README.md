@@ -26,6 +26,10 @@ touches the database. `/ready` is the readiness check: it returns
 `503 {"status": "unavailable"}` within 2 seconds when the database fails or
 hangs, so Kubernetes stops sending traffic to the pod without restarting it.
 
+Each race's `circuit` carries its `locality` and `country` as Jolpica publishes
+them (for example `Sakhir`, `Bahrain`), or `null` for a race imported before
+migration 0004 until its season is imported again.
+
 Standings mirror the official championship tables published by Jolpica after
 the latest imported round, so they include sprint points, penalties, and
 exclusions. Excluded entries have no numeric `position` (for example,

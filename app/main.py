@@ -69,7 +69,7 @@ def ready() -> JSONResponse:
 
 @app.get("/seasons/{year}/races")
 def season_races(year: int, session: Session = Depends(session_dependency)):
-    """Races of a season in round order, with date and circuit."""
+    """Races of a season in round order, with date and circuit, including its locality and country."""
     races = session.scalars(select(Race).where(Race.season == year).order_by(Race.round)).all()
     return [
         {
@@ -77,7 +77,12 @@ def season_races(year: int, session: Session = Depends(session_dependency)):
             "round": race.round,
             "name": race.name,
             "date": race.race_date,
-            "circuit": {"id": race.circuit_id, "name": race.circuit_name},
+            "circuit": {
+                "id": race.circuit_id,
+                "name": race.circuit_name,
+                "locality": race.circuit_locality,
+                "country": race.circuit_country,
+            },
         }
         for race in races
     ]

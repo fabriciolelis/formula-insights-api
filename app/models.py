@@ -19,6 +19,8 @@ class Race(Base):
         race_date: Date of the race.
         circuit_id: Jolpica circuit identifier.
         circuit_name: Human-readable circuit name.
+        circuit_locality: The circuit's town or city, as Jolpica publishes it.
+        circuit_country: The circuit's country, as Jolpica publishes it.
     """
 
     __tablename__ = "races"
@@ -31,6 +33,8 @@ class Race(Base):
     race_date: Mapped[date]
     circuit_id: Mapped[str] = mapped_column(String(100))
     circuit_name: Mapped[str] = mapped_column(String(255))
+    circuit_locality: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    circuit_country: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 class Driver(Base):
