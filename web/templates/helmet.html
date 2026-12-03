@@ -3,13 +3,22 @@
 <svg class="helmet" width="{{ size }}" height="{{ size }}" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z" fill="{{ constructor_id | team_colour }}"/><path d="M15 14h12v5H15z" fill="#111" opacity=".75"/><path d="M6 22h22" stroke="#fff" stroke-width="1.5" opacity=".6"/></svg>
 {%- endmacro %}
 
+{# A country flag from flag-icons, or nothing for a value without a flag (#62). #}
+{% macro flag(code, label) -%}
+{% if code %}<img class="flag" src="{{ root }}flags/{{ code }}.svg" alt="{{ label }}" width="20" height="15">{% endif %}
+{%- endmacro %}
+
 {% macro driver(person, constructor_id, size=22) -%}
-<span class="driver">{{ helmet(constructor_id, size) }}{{ person.given_name }} {{ person.family_name }}</span>
+<span class="driver">{{ helmet(constructor_id, size) }}{{ flag(person.nationality | nationality_flag, person.nationality) }}{{ person.given_name }} {{ person.family_name }}</span>
 {%- endmacro %}
 
 {# The colour of a driver's standings row: their last team of the season (#45). #}
 {% macro last_team(standing) -%}
 {{ standing.constructors[-1].id if standing.constructors else "" }}
+{%- endmacro %}
+
+{% macro last_team_name(standing) -%}
+{{ standing.constructors[-1].name if standing.constructors else "" }}
 {%- endmacro %}
 
 {# P2, P1, P3. Each step leads with the driver: helmet above, given name small,
@@ -22,7 +31,7 @@
     <div class="pos">P{{ place + 1 }}</div>
     {{ helmet(result.constructor.id, 34) }}
     <div class="given">{{ result.driver.given_name }}</div>
-    <div class="surname">{{ result.driver.family_name | upper }}</div>
+    <div class="surname">{{ flag(result.driver.nationality | nationality_flag, result.driver.nationality) }}{{ result.driver.family_name | upper }}</div>
     <div class="team">{{ result.constructor.name }}</div>
   </div>
 {% endfor %}

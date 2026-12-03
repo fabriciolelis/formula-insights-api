@@ -4,14 +4,15 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 
 from app import database
 from app.importer import Importer
 from app.main import app
-from app.models import ConstructorStanding, Race
+from app.models import ConstructorStanding, Driver, Race
 from tests.fixtures.jolpica.client import FixtureJolpicaClient
 from web.__main__ import main
+from web.flags import COUNTRY_FLAGS, NATIONALITY_FLAGS, NO_FLAG
 from web.render import render_site
 
 DATA_DATE = datetime(2026, 11, 28, 7, 12, tzinfo=UTC)
@@ -51,7 +52,7 @@ def test_season_page_lists_races_in_round_order_with_date_and_circuit(site):
     assert bahrain < saudi < abu_dhabi
     assert "2024-03-02" in season
     assert "Bahrain International Circuit" in season
-    assert season.count("Grand Prix</a></td>") == 24
+    assert season.count("Grand Prix</a>") == 24
 
 
 def test_about_page_explains_the_platform_and_links_its_repositories(site):
@@ -263,3 +264,64 @@ def test_a_season_without_a_constructors_championship_says_so(sqlite_engine, tmp
 
     row = season_row(page(out, "seasons"), 2024)
     assert "No constructors' championship" in row
+
+
+def row_of(html: str, name: str) -> str:
+    row = html[html.rindex("<tr", 0, html.index(name)):]
+    return row[:row.index("</tr>")]
+
+
+def test_drivers_show_the_flag_of_their_nationality(site):
+    drivers = section(page(site, "seasons/2024"), 'id="drivers"', "</table>")
+    assert 'src="../../flags/nl.svg"' in row_of(drivers, "Max Verstappen")
+    assert 'src="../../flags/gb.svg"' in row_of(drivers, "Lewis Hamilton")
+    podium = section(page(site, "seasons/2024/races/1"), 'class="podium"', "</section>")
+    assert podium.count('class="flag"') == 3
+    seasons = page(site, "seasons")
+    assert 'src="../flags/nl.svg"' in season_row(seasons, 2024)
+
+
+def test_races_show_the_flag_of_their_country(site):
+    calendar = section(page(site, "seasons/2024"), 'class="card calendar"', "</table>")
+    assert 'src="../../flags/bh.svg"' in row_of(calendar, "Bahrain Grand Prix")
+    title = page(site, "seasons/2024/races/1")
+    title = title[title.index("<h1"):title.index("</h1>")]
+    assert 'src="../../../../flags/bh.svg"' in title
+
+
+def test_a_nationality_without_a_current_country_shows_no_flag(sqlite_engine, tmp_path):
+    def east_german(session):
+        session.execute(update(Driver).where(Driver.id == "max_verstappen")
+                        .values(nationality="East German"))
+    out = render_2024_with(tmp_path, east_german)
+
+    drivers = section(page(out, "seasons/2024"), 'id="drivers"', "</table>")
+    assert 'class="flag"' not in row_of(drivers, "Max Verstappen")
+
+
+def test_every_nationality_and_country_in_the_fixtures_has_a_flag_decision():
+    fixtures = Path(__file__).parent / "fixtures" / "jolpica" / "2024"
+    nationalities, countries = set(), set()
+    for path in fixtures.rglob("*.json"):
+        text = path.read_text(encoding="utf-8")
+        nationalities.update(re.findall(r'"nationality": "([^"]+)"', text))
+        countries.update(re.findall(r'"country": "([^"]+)"', text))
+    assert nationalities and countries
+    for value in nationalities:
+        assert value in NATIONALITY_FLAGS or value in NO_FLAG, value
+    for value in countries:
+        assert value in COUNTRY_FLAGS or value in NO_FLAG, value
+
+
+def test_every_flag_is_served_by_the_site_with_its_licence(site):
+    for path in all_pages(site):
+        for src in re.findall(r'<img[^>]*src="([^"]+)"', path.read_text(encoding="utf-8")):
+            assert (path.parent / src).resolve().is_file(), f"{path}: {src}"
+    assert (site / "flags" / "LICENSE").is_file()
+    assert "flag-icons" in page(site, "about")
+
+
+def test_driver_standings_show_the_last_team(site):
+    drivers = section(page(site, "seasons/2024"), 'id="drivers"', "</table>")
+    assert "Haas F1 Team" in row_of(drivers, "Oliver Bearman")
+    assert "Ferrari" not in row_of(drivers, "Oliver Bearman")
