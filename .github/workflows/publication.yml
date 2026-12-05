@@ -106,6 +106,12 @@ jobs:
             echo "| Historical data | Release \`$RELEASE\` |"
             echo "| Data as of | $DATA_DATE |"
             echo "| Pages | $(find site -name index.html | wc -l) |"
+            # The renderer warns about each nationality or country that web/flags.py
+            # does not decide; the page shows it without a flag.
+            undecided=$(grep '^::warning title=No flag decision::' render.log \
+              | sed 's/^::warning title=No flag decision:://; s/ has no flag in web\/flags.py$//' \
+              | paste -sd ',' - | sed 's/,/, /g')
+            echo "| Without a flag decision | ${undecided:-none} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Drill — fail before deployment

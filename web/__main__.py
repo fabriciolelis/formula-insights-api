@@ -33,6 +33,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> None:
     """Render the site; seasons are looked for up to the year of the data date.
 
+    Prints a GitHub Actions warning for each nationality or country without a
+    flag decision, so a publication reports it in its run and summary.
+
     Args:
         argv: Arguments without the program name; defaults to `sys.argv[1:]`.
         client: An HTTP client for the API; by default one is created for `--api-url`.
@@ -42,7 +45,10 @@ def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> N
     if owned:
         client = httpx.Client(base_url=args.api_url, timeout=30)
     try:
-        render_site(client, args.out, data_date=args.data_date, current_year=args.data_date.year)
+        for label in render_site(
+            client, args.out, data_date=args.data_date, current_year=args.data_date.year
+        ):
+            print(f"::warning title=No flag decision::{label} has no flag in web/flags.py")
     finally:
         if owned:
             client.close()

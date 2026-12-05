@@ -44,3 +44,28 @@ def nationality_flag(nationality: str | None) -> str | None:
 def country_flag(country: str | None) -> str | None:
     """Return the flag code for a circuit's country, or None for no flag."""
     return COUNTRY_FLAGS.get(country or "")
+
+
+def undecided(nationalities: set[str | None], countries: set[str | None]) -> list[str]:
+    """List the values that have neither a flag nor a place in NO_FLAG.
+
+    Such a value is shown without a flag, like a NO_FLAG one, but nobody chose
+    that: it is new in Jolpica's data. A publication reports it rather than
+    failing, so a new driver never stops the site from updating.
+
+    Args:
+        nationalities: Drivers' nationalities as the API returns them.
+        countries: Circuits' countries as the API returns them.
+
+    Returns:
+        Labels such as `nationality "Kenyan"`, sorted; empty when every value
+        is decided. Missing values (None) are not reported.
+    """
+    labels = [
+        f'nationality "{value}"' for value in nationalities
+        if value and value not in NATIONALITY_FLAGS and value not in NO_FLAG
+    ] + [
+        f'country "{value}"' for value in countries
+        if value and value not in COUNTRY_FLAGS and value not in NO_FLAG
+    ]
+    return sorted(labels)

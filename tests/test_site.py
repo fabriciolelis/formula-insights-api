@@ -299,6 +299,51 @@ def test_a_nationality_without_a_current_country_shows_no_flag(sqlite_engine, tm
     assert 'class="flag"' not in row_of(drivers, "Max Verstappen")
 
 
+def test_a_new_nationality_or_country_is_reported_and_still_rendered(sqlite_engine, tmp_path):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        session.execute(update(Driver).where(Driver.id == "max_verstappen")
+                        .values(nationality="Kenyan"))
+        session.execute(update(Race).where(Race.season == 2024, Race.round == 1)
+                        .values(circuit_country="Atlantis"))
+        session.commit()
+    with TestClient(app) as client:
+        reported = render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024)
+
+    assert reported == ['country "Atlantis"', 'nationality "Kenyan"']
+    drivers = section(page(tmp_path, "seasons/2024"), 'id="drivers"', "</table>")
+    assert 'class="flag"' not in row_of(drivers, "Max Verstappen")
+
+
+def test_decided_values_are_not_reported(sqlite_engine, tmp_path):
+    def east_german(session):
+        session.execute(update(Driver).where(Driver.id == "max_verstappen")
+                        .values(nationality="East German"))
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        east_german(session)
+        session.commit()
+    with TestClient(app) as client:
+        assert render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024) == []
+
+
+def test_command_line_warns_about_values_without_a_flag_decision(sqlite_engine, tmp_path, capsys):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+        session.execute(update(Driver).where(Driver.id == "max_verstappen")
+                        .values(nationality="Kenyan"))
+        session.commit()
+    with TestClient(app) as client:
+        main(["--api-url", "http://testserver", "--out", str(tmp_path),
+              "--data-date", "2024-12-09T06:30:00Z"], client=client)
+
+    warnings = [line for line in capsys.readouterr().out.splitlines()
+                if line.startswith("::warning")]
+    assert warnings == [
+        '::warning title=No flag decision::nationality "Kenyan" has no flag in web/flags.py'
+    ]
+
+
 def test_every_nationality_and_country_in_the_fixtures_has_a_flag_decision():
     fixtures = Path(__file__).parent / "fixtures" / "jolpica" / "2024"
     nationalities, countries = set(), set()

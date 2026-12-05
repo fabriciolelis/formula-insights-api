@@ -9,7 +9,8 @@
 #   3. dump the database in PostgreSQL's custom format to OUTPUT_FILE;
 #   4. restore the dump into a second empty PostgreSQL, start IMAGE's API on it,
 #      and require races for FIRST_SEASON, so a dump that cannot be served fails.
-# Any failure exits non-zero and leaves no dump behind.
+# Any failure exits non-zero and leaves no dump behind. In GitHub Actions, a
+# summary of the import and the dump goes to the job summary.
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then
@@ -24,11 +25,14 @@ DB=formula_insights
 DB_USER=formula_insights
 DB_PASSWORD=formula_insights  # throwaway containers on a private network
 run=data-dump-$$
+import_log=$(mktemp)
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 cleanup() {
   local status=$?
   docker rm --force "$run-source" "$run-verify" "$run-api" > /dev/null 2>&1 || true
   docker network rm "$run" > /dev/null 2>&1 || true
+  rm -f "$import_log"
   if [ "$status" -ne 0 ]; then
     rm -f "$output"
   fi
@@ -54,6 +58,26 @@ database_url() {
   echo "postgresql+psycopg://$DB_USER:$DB_PASSWORD@$1:5432/$DB"
 }
 
+# The importer's "Import summary" log line holds the counts (app/cli.py); each
+# Jolpica 429 it retried logs a warning (app/jolpica.py).
+write_summary() {
+  local counts retries
+  counts=$(grep '"message": "Import summary"' "$import_log" | tail -n 1 \
+    | jq -r '"| Seasons imported | \(.seasons_imported) |\n| Races | \(.counts.races) |\n| Results | \(.counts.results) |"')
+  retries=$(grep -c 'Jolpica rate limit exceeded (HTTP 429); retrying' "$import_log" || true)
+  {
+    echo "## Historical data dump"
+    echo "| | |"
+    echo "| --- | --- |"
+    echo "| Image | \`$image\` |"
+    echo "| Seasons | $first to $last |"
+    echo "$counts"
+    echo "| Import time | $(( seconds / 60 )) min $(( seconds % 60 )) s |"
+    echo "| Jolpica \`429\` retried | $retries |"
+    echo "| Dump | \`$(basename "$output")\`, $(wc -c < "$output") bytes |"
+  } >> "$summary"
+}
+
 echo "::group::Import seasons $first to $last with $image"
 docker network create "$run" > /dev/null
 start_postgres "$run-source"
@@ -61,8 +85,9 @@ docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source
   "$image" alembic upgrade head
 started=$(date +%s)
 docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source")" \
-  "$image" python -m app.cli "$first" "$last"
-echo "Import took $(( ($(date +%s) - started) / 60 )) minutes"
+  "$image" python -m app.cli "$first" "$last" 2>&1 | tee "$import_log"
+seconds=$(( $(date +%s) - started ))
+echo "Import took $(( seconds / 60 )) minutes"
 echo "::endgroup::"
 
 echo "::group::Dump the database"
@@ -84,6 +109,7 @@ for _ in $(seq 60); do
   docker exec "$run-api" python -c "$check" 2> /dev/null || served=$?
   if [ "$served" -eq 0 ]; then
     echo "::endgroup::"
+    write_summary
     exit 0
   fi
   if [ "$served" -eq 3 ]; then

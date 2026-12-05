@@ -133,3 +133,4 @@ jobs:
           EOF
           gh release create "$tag" "$FILE" --latest=false \
             --title "Historical data $(date -u +%F)" --notes-file notes.md
+          echo "Release: [\`$tag\`]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
