@@ -34,7 +34,8 @@ def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> N
     """Render the site; seasons are looked for up to the year of the data date.
 
     Prints a GitHub Actions warning for each nationality or country without a
-    flag decision, so a publication reports it in its run and summary.
+    flag decision in `web/flags.py`, so a publication reports it in its run and
+    summary; `.github/workflows/publication.yml` reads these lines.
 
     Args:
         argv: Arguments without the program name; defaults to `sys.argv[1:]`.
@@ -48,7 +49,7 @@ def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> N
         for label in render_site(
             client, args.out, data_date=args.data_date, current_year=args.data_date.year
         ):
-            print(f"::warning title=No flag decision::{label} has no flag in web/flags.py")
+            print(f"::warning title=No flag decision::{label}")
     finally:
         if owned:
             client.close()

@@ -13,7 +13,7 @@ import httpx
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from web.colours import team_colour
-from web.flags import country_flag, nationality_flag, undecided
+from web.flags import country_flag, nationality_flag, undecided_labels
 
 FIRST_SEASON = 1950
 
@@ -45,7 +45,7 @@ def render_site(
 
     Returns:
         The nationalities and countries in the data that have no flag decision
-        (see `web.flags.undecided`); empty when every value is decided.
+        (see `web.flags.undecided_labels`); empty when every value is decided.
 
     Raises:
         ValueError: If no season has races, so a publication never replaces
@@ -94,7 +94,7 @@ def render_site(
                 year=year, races=season_races, race=race, active="race",
                 results=results[(year, race["round"])], **common,
             )
-    return undecided(
+    return undecided_labels(
         {result["driver"]["nationality"] for race_results in results.values()
          for result in race_results},
         {race["circuit"]["country"] for season_races in races.values() for race in season_races},

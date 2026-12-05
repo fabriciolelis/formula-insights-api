@@ -1,4 +1,5 @@
 import re
+import subprocess
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -238,13 +239,22 @@ def test_the_seasons_page_is_a_table_of_champions(site):
     assert "Leader" not in seasons
 
 
-def render_2024_with(tmp_path, change) -> Path:
+def import_2024_with(change) -> None:
     with database.SessionLocal() as session:
         Importer(session, FixtureJolpicaClient()).import_season(2024)
         change(session)
         session.commit()
+
+
+def report_2024_with(tmp_path, change) -> list[str]:
+    """Render 2024 after `change`; return what render_site reports."""
+    import_2024_with(change)
     with TestClient(app) as client:
-        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024)
+        return render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024)
+
+
+def render_2024_with(tmp_path, change) -> Path:
+    report_2024_with(tmp_path, change)
     return tmp_path
 
 
@@ -289,26 +299,30 @@ def test_races_show_the_flag_of_their_country(site):
     assert 'src="../../../../flags/bh.svg"' in title
 
 
-def test_a_nationality_without_a_current_country_shows_no_flag(sqlite_engine, tmp_path):
-    def east_german(session):
+def verstappen_is(nationality: str):
+    def change(session):
         session.execute(update(Driver).where(Driver.id == "max_verstappen")
-                        .values(nationality="East German"))
-    out = render_2024_with(tmp_path, east_german)
+                        .values(nationality=nationality))
+    return change
+
+
+def bahrain_is_in_atlantis(session):
+    session.execute(update(Race).where(Race.season == 2024, Race.round == 1)
+                    .values(circuit_country="Atlantis"))
+
+
+def test_a_nationality_without_a_current_country_shows_no_flag(sqlite_engine, tmp_path):
+    out = render_2024_with(tmp_path, verstappen_is("East German"))
 
     drivers = section(page(out, "seasons/2024"), 'id="drivers"', "</table>")
     assert 'class="flag"' not in row_of(drivers, "Max Verstappen")
 
 
 def test_a_new_nationality_or_country_is_reported_and_still_rendered(sqlite_engine, tmp_path):
-    with database.SessionLocal() as session:
-        Importer(session, FixtureJolpicaClient()).import_season(2024)
-        session.execute(update(Driver).where(Driver.id == "max_verstappen")
-                        .values(nationality="Kenyan"))
-        session.execute(update(Race).where(Race.season == 2024, Race.round == 1)
-                        .values(circuit_country="Atlantis"))
-        session.commit()
-    with TestClient(app) as client:
-        reported = render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024)
+    def kenyan_in_atlantis(session):
+        verstappen_is("Kenyan")(session)
+        bahrain_is_in_atlantis(session)
+    reported = report_2024_with(tmp_path, kenyan_in_atlantis)
 
     assert reported == ['country "Atlantis"', 'nationality "Kenyan"']
     drivers = section(page(tmp_path, "seasons/2024"), 'id="drivers"', "</table>")
@@ -316,32 +330,24 @@ def test_a_new_nationality_or_country_is_reported_and_still_rendered(sqlite_engi
 
 
 def test_decided_values_are_not_reported(sqlite_engine, tmp_path):
-    def east_german(session):
-        session.execute(update(Driver).where(Driver.id == "max_verstappen")
-                        .values(nationality="East German"))
-    with database.SessionLocal() as session:
-        Importer(session, FixtureJolpicaClient()).import_season(2024)
-        east_german(session)
-        session.commit()
-    with TestClient(app) as client:
-        assert render_site(client, tmp_path, data_date=DATA_DATE, current_year=2024) == []
+    assert report_2024_with(tmp_path, verstappen_is("East German")) == []
 
 
-def test_command_line_warns_about_values_without_a_flag_decision(sqlite_engine, tmp_path, capsys):
-    with database.SessionLocal() as session:
-        Importer(session, FixtureJolpicaClient()).import_season(2024)
-        session.execute(update(Driver).where(Driver.id == "max_verstappen")
-                        .values(nationality="Kenyan"))
-        session.commit()
+def test_the_publication_summary_lists_what_the_command_line_warns_about(
+    sqlite_engine, tmp_path, capsys
+):
+    import_2024_with(verstappen_is("Kenyan"))
     with TestClient(app) as client:
-        main(["--api-url", "http://testserver", "--out", str(tmp_path),
+        main(["--api-url", "http://testserver", "--out", str(tmp_path / "site"),
               "--data-date", "2024-12-09T06:30:00Z"], client=client)
+    (tmp_path / "render.log").write_text(capsys.readouterr().out, encoding="utf-8")
 
-    warnings = [line for line in capsys.readouterr().out.splitlines()
-                if line.startswith("::warning")]
-    assert warnings == [
-        '::warning title=No flag decision::nationality "Kenyan" has no flag in web/flags.py'
-    ]
+    # The command in publication.yml's summary step, run on the renderer's output.
+    workflow = (Path(__file__).parents[1] / ".github/workflows/publication.yml").read_text()
+    command = re.search(r"undecided=\$\((.*?)\)\n", workflow, re.DOTALL).group(1)
+    summary = subprocess.run(["bash", "-c", command], cwd=tmp_path, check=True,
+                             capture_output=True, text=True).stdout
+    assert summary == 'nationality "Kenyan"\n'
 
 
 def test_every_nationality_and_country_in_the_fixtures_has_a_flag_decision():

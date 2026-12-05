@@ -46,7 +46,7 @@ def country_flag(country: str | None) -> str | None:
     return COUNTRY_FLAGS.get(country or "")
 
 
-def undecided(nationalities: set[str | None], countries: set[str | None]) -> list[str]:
+def undecided_labels(nationalities: set[str | None], countries: set[str | None]) -> list[str]:
     """List the values that have neither a flag nor a place in NO_FLAG.
 
     Such a value is shown without a flag, like a NO_FLAG one, but nobody chose
