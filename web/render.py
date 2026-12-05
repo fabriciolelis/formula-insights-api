@@ -13,7 +13,7 @@ import httpx
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from web.colours import team_colour
-from web.flags import country_flag, nationality_flag
+from web.flags import country_flag, nationality_flag, undecided_labels
 
 FIRST_SEASON = 1950
 
@@ -32,7 +32,7 @@ STATIC = Path(__file__).parent / "static"
 
 def render_site(
     client: httpx.Client, out: Path, *, data_date: datetime, current_year: int
-) -> None:
+) -> list[str]:
     """Write every page of the public site under `out`.
 
     Args:
@@ -42,6 +42,10 @@ def render_site(
         current_year: The last season to look for; seasons from 1950 up to it
             that have no races are left out. A season is finished when its last
             round has results; until then its standings show leaders.
+
+    Returns:
+        The nationalities and countries in the data that have no flag decision
+        (see `web.flags.undecided_labels`); empty when every value is decided.
 
     Raises:
         ValueError: If no season has races, so a publication never replaces
@@ -90,6 +94,11 @@ def render_site(
                 year=year, races=season_races, race=race, active="race",
                 results=results[(year, race["round"])], **common,
             )
+    return undecided_labels(
+        {result["driver"]["nationality"] for race_results in results.values()
+         for result in race_results},
+        {race["circuit"]["country"] for season_races in races.values() for race in season_races},
+    )
 
 
 def _latest_race(races: dict[int, list[dict]], results: dict[tuple[int, int], list]) -> dict:
