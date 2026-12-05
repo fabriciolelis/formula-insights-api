@@ -10,7 +10,8 @@
 #   4. restore the dump into a second empty PostgreSQL, start IMAGE's API on it,
 #      and require races for FIRST_SEASON, so a dump that cannot be served fails.
 # Any failure exits non-zero and leaves no dump behind. In GitHub Actions, a
-# summary of the import and the dump goes to the job summary.
+# summary of the import and the dump goes to the job summary (this needs jq);
+# the summary is best-effort and never fails a verified dump.
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then
@@ -26,7 +27,6 @@ DB_USER=formula_insights
 DB_PASSWORD=formula_insights  # throwaway containers on a private network
 run=data-dump-$$
 import_log=$(mktemp)
-summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 cleanup() {
   local status=$?
@@ -61,9 +61,11 @@ database_url() {
 # The importer's "Import summary" log line holds the counts (app/cli.py); each
 # Jolpica 429 it retried logs a warning (app/jolpica.py).
 write_summary() {
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] || return 0
   local counts retries
   counts=$(grep '"message": "Import summary"' "$import_log" | tail -n 1 \
-    | jq -r '"| Seasons imported | \(.seasons_imported) |\n| Races | \(.counts.races) |\n| Results | \(.counts.results) |"')
+    | jq -r '"| Seasons imported | \(.seasons_imported) |\n| Races | \(.counts.races) |\n| Results | \(.counts.results) |"') \
+    || counts="| Imported | could not be read from the import log |"
   retries=$(grep -c 'Jolpica rate limit exceeded (HTTP 429); retrying' "$import_log" || true)
   {
     echo "## Historical data dump"
@@ -75,7 +77,7 @@ write_summary() {
     echo "| Import time | $(( seconds / 60 )) min $(( seconds % 60 )) s |"
     echo "| Jolpica \`429\` retried | $retries |"
     echo "| Dump | \`$(basename "$output")\`, $(wc -c < "$output") bytes |"
-  } >> "$summary"
+  } >> "$GITHUB_STEP_SUMMARY"
 }
 
 echo "::group::Import seasons $first to $last with $image"
@@ -109,7 +111,7 @@ for _ in $(seq 60); do
   docker exec "$run-api" python -c "$check" 2> /dev/null || served=$?
   if [ "$served" -eq 0 ]; then
     echo "::endgroup::"
-    write_summary
+    write_summary || echo "::warning::The job summary could not be written; the dump is verified."
     exit 0
   fi
   if [ "$served" -eq 3 ]; then
