@@ -1,10 +1,13 @@
 """Idempotent import of a Formula 1 season from Jolpica into the database."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 import httpx
-from sqlalchemy import delete, exists, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Select, delete, exists, or_, select
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.jolpica import JolpicaClient, UpstreamDataError
 from app.models import (
@@ -90,25 +93,21 @@ class Importer:
         except (UpstreamDataError, httpx.HTTPError) as error:
             raise StandingsNotUpdatedError(counts, f"standings could not be fetched: {error}") from error
 
-        for name, model, table in (
-            ("driver", DriverStanding, driver_table),
-            ("constructor", ConstructorStanding, constructor_table),
-        ):
+        tables = ((_DRIVERS, driver_table), (_CONSTRUCTORS, constructor_table))
+        for kind, table in tables:
             if table["standings"] and table["round"] != latest_round:
                 raise StandingsNotUpdatedError(
                     counts,
-                    f"{name} standings are for round {table['round']}, "
+                    f"{kind.name} standings are for round {table['round']}, "
                     f"but results go to round {latest_round}",
                 )
-            if not table["standings"] and self._has_standings(model, season):
+            if not table["standings"] and self._has_standings(kind.model, season):
                 raise StandingsNotUpdatedError(
-                    counts, f"upstream returned no {name} standings; kept the stored ones"
+                    counts, f"upstream returned no {kind.name} standings; kept the stored ones"
                 )
 
-        counts["driver_standings"] = self._import_driver_standings(season, driver_table)
-        counts["constructor_standings"] = self._import_constructor_standings(
-            season, constructor_table
-        )
+        for kind, table in tables:
+            counts[f"{kind.name}_standings"] = self._import_standings(season, table, kind)
         self.session.commit()
         return counts
 
@@ -154,66 +153,28 @@ class Importer:
         self.session.add(result)
         return created
 
-    def _import_driver_standings(self, season: int, table: dict) -> int:
-        """Upsert driver standings and delete rows no longer published upstream."""
+    def _import_standings(self, season: int, table: dict, kind: "_StandingsKind") -> int:
+        """Upsert one kind of standings and delete rows no longer published upstream."""
         if not table["standings"]:
             return 0
+        model, id_column = kind.model, kind.id_column
         created = 0
-        driver_ids = []
+        entity_ids = []
         for payload in table["standings"]:
-            driver = self._driver(payload["Driver"])
-            driver_ids.append(driver.id)
+            entity_id = kind.find_entity(self, payload[kind.key]).id
+            entity_ids.append(entity_id)
             standing = self.session.scalar(
-                select(DriverStanding).where(
-                    DriverStanding.season == season, DriverStanding.driver_id == driver.id
-                )
+                select(model).where(model.season == season, id_column == entity_id)
             )
             created += int(standing is None)
-            standing = standing or DriverStanding(season=season, driver_id=driver.id)
+            standing = standing or model(season=season, **{id_column.key: entity_id})
             self._apply_standing(standing, table["round"], payload)
-            self._apply_constructors(standing, payload["Constructors"])
+            kind.apply_extra(self, standing, payload)
             self.session.add(standing)
             self.session.flush()
-        gone = select(DriverStanding.id).where(
-            DriverStanding.season == season, DriverStanding.driver_id.not_in(driver_ids)
-        )
-        self.session.execute(
-            delete(DriverStandingConstructor).where(
-                DriverStandingConstructor.driver_standing_id.in_(gone)
-            )
-        )
-        self.session.execute(
-            delete(DriverStanding).where(
-                DriverStanding.season == season, DriverStanding.driver_id.not_in(driver_ids)
-            )
-        )
-        return created
-
-    def _import_constructor_standings(self, season: int, table: dict) -> int:
-        """Upsert constructor standings and delete rows no longer published upstream."""
-        if not table["standings"]:
-            return 0
-        created = 0
-        constructor_ids = []
-        for payload in table["standings"]:
-            constructor = self._constructor(payload["Constructor"])
-            constructor_ids.append(constructor.id)
-            standing = self.session.scalar(
-                select(ConstructorStanding).where(
-                    ConstructorStanding.season == season,
-                    ConstructorStanding.constructor_id == constructor.id,
-                )
-            )
-            created += int(standing is None)
-            standing = standing or ConstructorStanding(season=season, constructor_id=constructor.id)
-            self._apply_standing(standing, table["round"], payload)
-            self.session.add(standing)
-        self.session.execute(
-            delete(ConstructorStanding).where(
-                ConstructorStanding.season == season,
-                ConstructorStanding.constructor_id.not_in(constructor_ids),
-            )
-        )
+        stale = (model.season == season, id_column.not_in(entity_ids))
+        kind.delete_children(self.session, select(model.id).where(*stale))
+        self.session.execute(delete(model).where(*stale))
         return created
 
     @staticmethod
@@ -266,3 +227,59 @@ class Importer:
             self.session.add(constructor)
             self.session.flush()
         return constructor
+
+
+@dataclass(frozen=True)
+class _StandingsKind:
+    """How one kind of official standings (drivers or constructors) is stored.
+
+    Attributes:
+        name: Name used in counts and messages (`driver` or `constructor`).
+        model: Table the standings are stored in.
+        id_column: The model's column holding the driver or constructor id.
+        key: Payload key of the driver or constructor (`Driver` or `Constructor`).
+        find_entity: Returns the stored driver or constructor for that payload.
+        apply_extra: Stores what only this kind has, after the common fields.
+        delete_children: Deletes rows that depend on the standings about to be
+            deleted; receives a select of their ids.
+    """
+
+    name: str
+    model: type[DriverStanding] | type[ConstructorStanding]
+    id_column: InstrumentedAttribute[str]
+    key: str
+    find_entity: Callable[[Importer, dict], Driver | Constructor]
+    apply_extra: Callable[[Importer, Any, dict], None] = lambda importer, standing, payload: None
+    delete_children: Callable[[Session, Select], None] = lambda session, ids: None
+
+
+def _delete_driver_constructors(session: Session, standing_ids: Select) -> None:
+    """Delete the constructor rows of these driver standings.
+
+    Done explicitly because SQLite does not enforce ON DELETE CASCADE by default.
+    """
+    session.execute(
+        delete(DriverStandingConstructor).where(
+            DriverStandingConstructor.driver_standing_id.in_(standing_ids)
+        )
+    )
+
+
+_DRIVERS = _StandingsKind(
+    name="driver",
+    model=DriverStanding,
+    id_column=DriverStanding.driver_id,
+    key="Driver",
+    find_entity=Importer._driver,
+    apply_extra=lambda importer, standing, payload: importer._apply_constructors(
+        standing, payload["Constructors"]
+    ),
+    delete_children=_delete_driver_constructors,
+)
+_CONSTRUCTORS = _StandingsKind(
+    name="constructor",
+    model=ConstructorStanding,
+    id_column=ConstructorStanding.constructor_id,
+    key="Constructor",
+    find_entity=Importer._constructor,
+)
