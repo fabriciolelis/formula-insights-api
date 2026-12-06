@@ -175,3 +175,58 @@ def test_a_driver_without_a_known_nationality_has_none(sqlite_engine):
     with TestClient(app) as client:
         assert client.get("/seasons/2024/standings/drivers").json()[0]["nationality"] is None
         assert client.get("/seasons/2024/races/1/results").json()[0]["driver"]["nationality"] is None
+
+
+class WithoutBearmanAndHaasJolpica(FixtureJolpicaClient):
+    """2024 standings after upstream dropped Bearman and Haas, as after a correction."""
+
+    def driver_standings(self, season):
+        table = super().driver_standings(season)
+        table["standings"] = [s for s in table["standings"] if s["Driver"]["driverId"] != "bearman"]
+        return table
+
+    def constructor_standings(self, season):
+        table = super().constructor_standings(season)
+        table["standings"] = [
+            s for s in table["standings"] if s["Constructor"]["constructorId"] != "haas"
+        ]
+        return table
+
+
+def standings_ids(client, kind):
+    return [row["id"] for row in client.get(f"/seasons/2024/standings/{kind}").json()]
+
+
+@pytest.fixture
+def standings_before_and_after_upstream_drops_bearman_and_haas(sqlite_engine):
+    """Driver constructor rows and API ids, before and after the second import."""
+    snapshots = []
+    with database.SessionLocal() as session:
+        for jolpica in (FixtureJolpicaClient(), WithoutBearmanAndHaasJolpica()):
+            Importer(session, jolpica).import_season(2024)
+            with TestClient(app) as client:
+                snapshots.append({
+                    "driver_constructors": count(session, DriverStandingConstructor),
+                    "drivers": standings_ids(client, "drivers"),
+                    "constructors": standings_ids(client, "constructors"),
+                })
+    return snapshots
+
+
+def test_drivers_no_longer_in_the_upstream_standings_are_removed(
+    standings_before_and_after_upstream_drops_bearman_and_haas,
+):
+    before, after = standings_before_and_after_upstream_drops_bearman_and_haas
+    assert set(before["drivers"]) - set(after["drivers"]) == {"bearman"}
+    assert len(after["drivers"]) == len(before["drivers"]) - 1
+    assert after["driver_constructors"] == before["driver_constructors"] - 2, (
+        "Bearman raced for Ferrari and Haas; both rows go with him"
+    )
+
+
+def test_constructors_no_longer_in_the_upstream_standings_are_removed(
+    standings_before_and_after_upstream_drops_bearman_and_haas,
+):
+    before, after = standings_before_and_after_upstream_drops_bearman_and_haas
+    assert set(before["constructors"]) - set(after["constructors"]) == {"haas"}
+    assert len(after["constructors"]) == len(before["constructors"]) - 1
