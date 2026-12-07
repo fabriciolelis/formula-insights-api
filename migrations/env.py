@@ -3,10 +3,9 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import create_engine
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
-from app.database import Base, database_url
+from app.database import Base, engine
 
 config = context.config
 if config.config_file_name is not None:
@@ -17,7 +16,7 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     """Emit the migration SQL without connecting (`alembic upgrade head --sql`)."""
-    context.configure(url=database_url(), target_metadata=target_metadata, literal_binds=True)
+    context.configure(url=engine.url, target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -35,14 +34,11 @@ def run_migrations_online() -> None:
             context.run_migrations()
         return
 
-    engine = create_engine(database_url())
-    try:
-        with engine.connect() as connection:
-            context.configure(connection=connection, target_metadata=target_metadata)
-            with context.begin_transaction():
-                context.run_migrations()
-    finally:
-        engine.dispose()
+    # The app's engine, so connection options set there apply to migrations too.
+    with engine.connect() as connection:
+        context.configure(connection=connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
 
 
 if context.is_offline_mode():

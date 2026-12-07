@@ -11,7 +11,7 @@ from app import cli
 from app.database import SchemaNotReadyError, ensure_schema_ready
 from app.main import app
 from app.models import Base
-from tests.migrations import stamp, upgrade
+from tests.migrations import stamp, upgrade, upgrade_as_the_cli_does
 
 
 @pytest.fixture
@@ -86,3 +86,15 @@ def test_stamped_database_is_ready(empty_engine):
     stamp(empty_engine)
 
     ensure_schema_ready(empty_engine)
+
+
+def test_alembic_upgrade_migrates_the_database_the_app_uses(empty_engine, monkeypatch, tmp_path):
+    # A trap: migrations with an engine of their own would read DATABASE_URL and
+    # land in this file instead of the database the app's engine points at.
+    trap = tmp_path / "not_the_app_database.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{trap}")
+
+    upgrade_as_the_cli_does()
+
+    ensure_schema_ready(empty_engine)
+    assert not trap.exists()
