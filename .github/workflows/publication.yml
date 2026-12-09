@@ -84,6 +84,8 @@ jobs:
 
       - name: Import and render
         id: render
+        # Explicit bash enables pipefail so tee cannot hide a failed import.
+        shell: bash
         env:
           IMAGE: ${{ steps.image.outputs.image }}
           DUMP: ${{ steps.dump.outputs.file }}
