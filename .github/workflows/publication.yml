@@ -1,14 +1,18 @@
 name: Publication
 
-# Publishes the public site to GitHub Pages once a day (ADR-010): imports the
-# current season with the API image the local environment runs, renders the
-# site with the renderer of the same commit, and deploys it. A failure stops
-# before deployment, so the previous publication stays online.
+# Publishes the public site to GitHub Pages four times a day (ADR-010,
+# ADR-011): imports the current season with the API image the local
+# environment runs, renders the site with the renderer of the same commit, and
+# deploys it. A failure stops before deployment, so the previous publication
+# stays online.
 on:
   schedule:
     # Not on the hour: GitHub delays or drops scheduled runs at the start of
     # the hour under load; the first 07:00 run (2026-12-01) never started.
-    - cron: "17 7 * * *" # after the local environment's daily import
+    # Four runs a day: GitHub also starts scheduled runs hours late or drops
+    # them, and the next run covers a late or dropped one within six hours.
+    # The 07:17 run comes after the local environment's daily import.
+    - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       simulate_failure:

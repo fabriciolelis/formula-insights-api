@@ -203,9 +203,11 @@ only with the `web` extra; the container image does not include it.
 ### Publication
 
 The **Publication** workflow publishes the public site to
-<https://fabriciolelis.github.io/formula-insights-api/> every day at 07:17 UTC
-and on demand (ADR-010). It restores the historical data dump from the newest
-`data-*` Release, applies the migrations of the image the `local` environment
+<https://fabriciolelis.github.io/formula-insights-api/> four times a day, at
+01:17, 07:17, 13:17 and 19:17 UTC, and on demand (ADR-010, ADR-011). GitHub
+starts scheduled runs hours late or drops them; the next run covers a late or
+dropped one within six hours. It restores the historical data dump from the
+newest `data-*` Release, applies the migrations of the image the `local` environment
 runs, imports the current season with that image, renders the site with the
 renderer of the same commit, and deploys it to GitHub Pages; a missing dump, a
 dump that does not restore or migrate, or any other failing step stops before
