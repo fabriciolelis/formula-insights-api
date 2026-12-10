@@ -4,6 +4,9 @@
 {% block content %}
 <h1>{{ year }} season</h1>
 {% if drivers %}
+{% if lagging_round %}
+<p class="team">Standings after round {{ lagging_round }}</p>
+{% endif %}
 <section class="champions">
 {% set champion = drivers[0] %}
   <div class="card">

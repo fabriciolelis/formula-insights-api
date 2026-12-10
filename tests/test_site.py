@@ -10,7 +10,7 @@ from sqlalchemy import delete, update
 from app import database
 from app.importer import Importer
 from app.main import app
-from app.models import ConstructorStanding, Driver, Race
+from app.models import ConstructorStanding, Driver, DriverStanding, Race
 from tests.fixtures.jolpica.client import FixtureJolpicaClient
 from web.__main__ import main
 from web.flags import COUNTRY_FLAGS, NATIONALITY_FLAGS, NO_FLAG
@@ -267,6 +267,21 @@ def test_a_season_whose_last_round_has_no_results_shows_its_leaders(sqlite_engin
     assert "Leader" in row and "Max Verstappen" in row
     season = page(out, "seasons/2024")
     assert "Leader" in season and "Drivers' champion" not in season
+
+
+def standings_after_round_23(session):
+    for model in (DriverStanding, ConstructorStanding):
+        session.execute(update(model).where(model.season == 2024).values(round=23))
+
+
+def test_standings_that_lag_the_results_say_which_round_they_reflect(sqlite_engine, tmp_path):
+    out = render_2024_with(tmp_path, standings_after_round_23)
+
+    assert "Standings after round 23" in page(out, "seasons/2024")
+
+
+def test_standings_up_to_date_with_the_results_carry_no_round_note(site):
+    assert "Standings after round" not in page(site, "seasons/2024")
 
 
 def test_a_season_without_a_constructors_championship_says_so(sqlite_engine, tmp_path):
