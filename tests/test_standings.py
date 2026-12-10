@@ -39,6 +39,18 @@ def test_2024_standings_match_the_official_championship_including_sprints(sqlite
     ]
 
 
+def test_every_standings_row_says_which_round_it_reflects(sqlite_engine):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+
+    with TestClient(app) as client:
+        drivers = client.get("/seasons/2024/standings/drivers").json()
+        constructors = client.get("/seasons/2024/standings/constructors").json()
+
+    assert {row["round"] for row in drivers} == {24}
+    assert {row["round"] for row in constructors} == {24}
+
+
 class ExcludedConstructorJolpica(FakeJolpica):
     """Mirrors how Jolpica reports an excluded team, e.g. McLaren in 2007."""
 

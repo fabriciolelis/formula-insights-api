@@ -69,15 +69,21 @@ def render_site(
     top_five = _get(client, f"/seasons/{latest['race']['season']}/standings/drivers")[:5]
     _write(out, "", "home.html", latest=latest, top_five=top_five, active="home", **common)
     _write(out, "about", "about.html", active="about", **common)
-    standings = {
-        year: {
-            "drivers": _get(client, f"/seasons/{year}/standings/drivers"),
-            "constructors": _get(client, f"/seasons/{year}/standings/constructors"),
+    standings = {}
+    for year, season_races in races.items():
+        drivers = _get(client, f"/seasons/{year}/standings/drivers")
+        constructors = _get(client, f"/seasons/{year}/standings/constructors")
+        results_round = max(
+            (race["round"] for race in season_races if results[(year, race["round"])]),
+            default=None,
+        )
+        standings[year] = {
+            "drivers": drivers,
+            "constructors": constructors,
             "finished": bool(results[(year, season_races[-1]["round"])]),
             "race_count": len(season_races),
+            "lagging_round": _lagging_round(drivers + constructors, results_round),
         }
-        for year, season_races in races.items()
-    }
     _write(
         out, "seasons", "seasons.html",
         seasons=[{"year": year, **standings[year]} for year in reversed(seasons)],
@@ -99,6 +105,22 @@ def render_site(
          for result in race_results},
         {race["circuit"]["country"] for season_races in races.values() for race in season_races},
     )
+
+
+def _lagging_round(rows: list[dict], results_round: int | None) -> int | None:
+    """The round the standings reflect, when it is earlier than the latest results.
+
+    After a partial import the stored standings stay at an earlier round while
+    newer results are published (ADR-006); the season page then says so. Driver
+    and constructor rows are taken together, and the earliest round wins.
+
+    Returns:
+        That round, or None when the standings are up to date or empty.
+    """
+    if not rows or results_round is None:
+        return None
+    standings_round = min(row["round"] for row in rows)
+    return standings_round if standings_round < results_round else None
 
 
 def _latest_race(races: dict[int, list[dict]], results: dict[tuple[int, int], list]) -> dict:

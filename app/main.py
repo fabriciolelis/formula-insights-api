@@ -94,6 +94,8 @@ def driver_standings(year: int, session: Session = Depends(session_dependency)):
 
     Each driver carries their nationality as Jolpica publishes it, and the
     constructors they raced for in the season, in the order they raced for them.
+    Every row carries the round the standings reflect, which lags the latest
+    results after a partial import.
     """
     rows = session.execute(
         select(DriverStanding, Driver)
@@ -116,6 +118,7 @@ def driver_standings(year: int, session: Session = Depends(session_dependency)):
             "nationality": driver.nationality,
             "points": standing.points,
             "wins": standing.wins,
+            "round": standing.round,
             "constructors": [
                 {"id": row.constructor.id, "name": row.constructor.name}
                 for row in standing.constructors
@@ -127,7 +130,11 @@ def driver_standings(year: int, session: Session = Depends(session_dependency)):
 
 @app.get("/seasons/{year}/standings/constructors")
 def constructor_standings(year: int, session: Session = Depends(session_dependency)):
-    """Official constructor standings, including sprint points and penalties, as published upstream."""
+    """Official constructor standings, including sprint points and penalties, as published upstream.
+
+    Every row carries the round the standings reflect, which lags the latest
+    results after a partial import.
+    """
     rows = session.execute(
         select(ConstructorStanding, Constructor)
         .join(Constructor)
@@ -142,6 +149,7 @@ def constructor_standings(year: int, session: Session = Depends(session_dependen
             "name": constructor.name,
             "points": standing.points,
             "wins": standing.wins,
+            "round": standing.round,
         }
         for standing, constructor in rows
     ]
