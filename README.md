@@ -42,10 +42,10 @@ is unknown.
 
 Races and results are saved first. Standings replace the stored ones only when
 they are complete and from the same round as the latest results; otherwise the
-previous standings are kept and the import exits with code 1 and the reason,
-so a scheduled run shows as failed and retries next time. Seasons imported
-before standings were added return empty standings until they are imported
-again.
+previous standings are kept. That season is a partial import: the import
+reports its reason, goes on with the next season, and exits with code 3.
+Seasons imported before standings were added return empty standings until
+they are imported again.
 
 ## Responsibilities
 
@@ -109,6 +109,17 @@ backfill as a single range rather than one command per season; it takes more
 than an hour by design. The import stops at the first season that fails and
 exits with code 1 and a one-line reason, for example
 `Import of season 2023 failed: Jolpica rate limit exceeded (HTTP 429), retry after 600 s`.
+A partial season does not stop it: each one is reported on standard error, for
+example
+`Season 2026 is a partial import: driver standings are for round 23, but results go to round 22`,
+and the import exits with code 3 at the end if no season failed.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Every season was imported. |
+| 3 | One or more seasons were partial imports, and none failed. |
+| 1 | A season failed, or the import could not start. |
+| 2 | Wrong command line. |
 A `429` is retried after the time Jolpica asks for in `Retry-After` (60 seconds
 when it is missing), up to 5 times per request, with a warning for each wait;
 a wait above 120 seconds or a sixth `429` fails the import. The retry is a
@@ -124,6 +135,17 @@ scheduled command works every year:
 uv run python -m app.cli current
 ```
 
+The daily import treats exit code 3 like 1: the Job fails, so a partial import
+counts as a failure in the ingestion signal, with its reason (ADR-006,
+amendment of 2026-12-09).
+
+`--summary FILE` also writes the summary line's fields to FILE as JSON, so
+scripts read named fields instead of parsing the log:
+
+```powershell
+uv run python -m app.cli 2023 2024 --summary import-summary.json
+```
+
 ### Logs
 
 The API, uvicorn, and the importer write one JSON object per line to standard
@@ -131,15 +153,18 @@ output, with `timestamp` (UTC), `level`, `logger`, `message`, and extra fields
 such as `season`. Uvicorn's first startup lines, written before the app starts,
 stay plain text.
 
-Every import, successful or failed, ends with exactly one summary line, which
-is the ingestion signal for alerts and the ingestion SLO (platform-docs#10):
+Every import, successful, partial or failed, ends with exactly one summary
+line, which is the ingestion signal for alerts and the ingestion SLO
+(platform-docs#10):
 
 ```json
-{"timestamp": "2026-11-13T06:00:41.512Z", "level": "INFO", "logger": "app.cli", "message": "Import summary", "outcome": "failure", "first_season": 2026, "last_season": 2026, "seasons_imported": 0, "counts": {"races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0}, "failed_season": 2026, "reason": "Jolpica rate limit exceeded (HTTP 429), retry after 60 s"}
+{"timestamp": "2026-12-06T06:00:41.512Z", "level": "INFO", "logger": "app.cli", "message": "Import summary", "outcome": "partial", "first_season": 2026, "last_season": 2026, "seasons_imported": 1, "counts": {"races": 0, "results": 20, "driver_standings": 0, "constructor_standings": 0}, "partial_seasons": [{"season": 2026, "reason": "driver standings are for round 23, but results go to round 22"}], "rate_limit_retries": 0}
 ```
 
-`outcome` is `success` or `failure`; `failed_season` and `reason` appear only
-on failure. The one-line failure reasons on standard error are unchanged.
+`outcome` is `success`, `partial` or `failure`. `seasons_imported` counts the
+partial seasons too, and `partial_seasons` lists them with their reasons.
+`rate_limit_retries` counts the Jolpica `429` responses retried.
+`failed_season` and `reason` appear only on failure.
 
 ### Metrics
 
@@ -184,8 +209,10 @@ and on demand (ADR-010). It restores the historical data dump from the newest
 runs, imports the current season with that image, renders the site with the
 renderer of the same commit, and deploys it to GitHub Pages; a missing dump, a
 dump that does not restore or migrate, or any other failing step stops before
-deployment, so the previous publication stays online. Its import is part of the
-publication, not a daily import, and is not in the ingestion signal. The
+deployment, so the previous publication stays online. A partial import does
+not stop it: the site is published with the saved races and results and the
+stored standings. Its import is part of the publication, not a daily import,
+and is not in the ingestion signal. The
 `simulate_failure` input is a drill: it fails after rendering, before
 deployment. The same steps run locally with Docker and uv, from a checkout of
 the image's commit:

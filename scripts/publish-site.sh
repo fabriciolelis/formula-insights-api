@@ -12,7 +12,8 @@
 #      (ADR-007); a dump that does not restore or migrate fails the run;
 #   2. import the current season with IMAGE's importer, paced (ADR-006). This is
 #      part of the publication, not a daily import, and is not in the ingestion
-#      signal;
+#      signal. A partial import (exit code 3) is published with the stored
+#      standings; any other failure stops the run;
 #   3. start IMAGE's API and render the site from it into OUTPUT_DIR, dated
 #      when the import finished.
 # Any failure exits non-zero and leaves no site behind. Prints the date of the
@@ -73,7 +74,16 @@ if [ -n "$dump" ]; then
   docker exec -i "$run-db" pg_restore -U "$DB_USER" -d "$DB" --no-owner --exit-on-error < "$dump"
 fi
 docker run --rm --network "$run" --env DATABASE_URL="$database_url" "$image" alembic upgrade head
-docker run --rm --network "$run" --env DATABASE_URL="$database_url" "$image" python -m app.cli current
+# Exit code 3 is a partial import: races and results were saved and the stored
+# standings kept. The publication publishes it (ADR-006 amendment of 2026-12-09).
+imported=0
+docker run --rm --network "$run" --env DATABASE_URL="$database_url" "$image" python -m app.cli current \
+  || imported=$?
+case "$imported" in
+  0) ;;
+  3) echo "::warning::Partial import: publishing the saved races and results with the stored standings" ;;
+  *) exit "$imported" ;;
+esac
 data_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 echo "::endgroup::"
 

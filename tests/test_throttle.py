@@ -173,6 +173,7 @@ def test_each_request_gets_its_own_retries(jolpica_http):
     client.races(2024)
 
     assert sleep.waits == [1] * 10
+    assert client.retries == 10, "the client counts every retry for the import summary"
     assert len(sent) == 12
 
 

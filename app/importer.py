@@ -3,13 +3,13 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from sqlalchemy import Select, delete, exists, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.jolpica import JolpicaClient, UpstreamDataError
+from app.jolpica import JolpicaClient, UpstreamDataError, upstream_reason
 from app.models import (
     Constructor,
     ConstructorStanding,
@@ -21,20 +21,23 @@ from app.models import (
 )
 
 
-class StandingsNotUpdatedError(RuntimeError):
-    """Races and results were saved, but the stored standings were kept unchanged.
-
-    Args:
-        counts: New rows per entity that were saved before standings failed.
-        reason: Why the standings were not updated.
+@dataclass(frozen=True)
+class SeasonOutcome:
+    """How the import of one season ended (ADR-006, amendment of 2026-12-09).
 
     Attributes:
-        counts: New rows per entity that were saved before standings failed.
+        status: `imported` when races, results and standings were saved;
+            `partial` when races and results were saved but the stored
+            standings were kept (a partial import); `failed` when nothing was
+            saved.
+        counts: New rows per entity: `races`, `results`, `driver_standings`,
+            and `constructor_standings`. Updated rows are not counted.
+        reason: Why the season was partial or failed; `None` when imported.
     """
 
-    def __init__(self, counts: dict[str, int], reason: str) -> None:
-        super().__init__(reason)
-        self.counts = counts
+    status: Literal["imported", "partial", "failed"]
+    counts: dict[str, int]
+    reason: str | None = None
 
 
 class Importer:
@@ -49,7 +52,7 @@ class Importer:
         self.session = session
         self.client = client
 
-    def import_season(self, season: int) -> dict[str, int]:
+    def import_season(self, season: int) -> SeasonOutcome:
         """Import races, results, and official standings for one season.
 
         Races and results are committed first. Standings replace the stored
@@ -60,19 +63,18 @@ class Importer:
             season: Championship year.
 
         Returns:
-            New rows per entity: `races`, `results`, `driver_standings`, and
-            `constructor_standings`. Updated rows are not counted.
-
-        Raises:
-            StandingsNotUpdatedError: If races and results were saved but the
-                standings could not be fetched, came from another round, or
-                were empty although standings were already stored.
-            UpstreamDataError: If races or results are incomplete; nothing is saved.
-            httpx.HTTPError: If fetching races or results fails; nothing is saved.
+            The season's outcome with its new-row counts. It is `failed`, with
+            nothing saved, when races or results cannot be fetched or are
+            incomplete; `partial` when races and results were saved but the
+            standings could not be fetched, came from another round, or were
+            empty although standings were already stored; `imported` otherwise.
         """
-        races = {int(race["round"]): race for race in self.client.races(season)}
-        results = self.client.results(season)
         counts = {"races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0}
+        try:
+            races = {int(race["round"]): race for race in self.client.races(season)}
+            results = self.client.results(season)
+        except (UpstreamDataError, httpx.HTTPError) as error:
+            return SeasonOutcome("failed", counts, upstream_reason(error))
 
         for round_number, payload in races.items():
             race, created = self._upsert_race(season, round_number, payload)
@@ -91,25 +93,26 @@ class Importer:
             driver_table = self.client.driver_standings(season)
             constructor_table = self.client.constructor_standings(season)
         except (UpstreamDataError, httpx.HTTPError) as error:
-            raise StandingsNotUpdatedError(counts, f"standings could not be fetched: {error}") from error
+            return SeasonOutcome("partial", counts, f"standings could not be fetched: {error}")
 
         tables = ((_DRIVERS, driver_table), (_CONSTRUCTORS, constructor_table))
         for kind, table in tables:
             if table["standings"] and table["round"] != latest_round:
-                raise StandingsNotUpdatedError(
+                return SeasonOutcome(
+                    "partial",
                     counts,
                     f"{kind.name} standings are for round {table['round']}, "
                     f"but results go to round {latest_round}",
                 )
             if not table["standings"] and self._has_standings(kind.model, season):
-                raise StandingsNotUpdatedError(
-                    counts, f"upstream returned no {kind.name} standings; kept the stored ones"
+                return SeasonOutcome(
+                    "partial", counts, f"upstream returned no {kind.name} standings; kept the stored ones"
                 )
 
         for kind, table in tables:
             counts[f"{kind.name}_standings"] = self._import_standings(season, table, kind)
         self.session.commit()
-        return counts
+        return SeasonOutcome("imported", counts)
 
     def _has_standings(self, model: type[DriverStanding | ConstructorStanding], season: int) -> bool:
         return bool(self.session.scalar(select(exists().where(model.season == season))))

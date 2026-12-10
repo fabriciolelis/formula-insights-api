@@ -26,13 +26,16 @@ DB=formula_insights
 DB_USER=formula_insights
 DB_PASSWORD=formula_insights  # throwaway containers on a private network
 run=data-dump-$$
-import_log=$(mktemp)
+# The importer writes its summary here as JSON (--summary); the directory is
+# writable by the image's non-root user.
+summary_dir=$(mktemp -d)
+chmod 777 "$summary_dir"
 
 cleanup() {
   local status=$?
   docker rm --force "$run-source" "$run-verify" "$run-api" > /dev/null 2>&1 || true
   docker network rm "$run" > /dev/null 2>&1 || true
-  rm -f "$import_log"
+  rm -rf "$summary_dir"
   if [ "$status" -ne 0 ]; then
     rm -f "$output"
   fi
@@ -58,15 +61,15 @@ database_url() {
   echo "postgresql+psycopg://$DB_USER:$DB_PASSWORD@$1:5432/$DB"
 }
 
-# The importer's "Import summary" log line holds the counts (app/cli.py); each
-# Jolpica 429 it retried logs a warning (app/jolpica.py).
+# The importer's summary file holds the counts and the Jolpica 429 retries
+# (app/cli.py, --summary).
 write_summary() {
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] || return 0
   local counts retries
-  counts=$(grep '"message": "Import summary"' "$import_log" | tail -n 1 \
-    | jq -r '"| Seasons imported | \(.seasons_imported) |\n| Races | \(.counts.races) |\n| Results | \(.counts.results) |"') \
-    || counts="| Imported | could not be read from the import log |"
-  retries=$(grep -c 'Jolpica rate limit exceeded (HTTP 429); retrying' "$import_log" || true)
+  counts=$(jq -r '"| Seasons imported | \(.seasons_imported) |\n| Races | \(.counts.races) |\n| Results | \(.counts.results) |"' \
+    "$summary_dir/import.json") \
+    || counts="| Imported | could not be read from the import summary |"
+  retries=$(jq -r '.rate_limit_retries' "$summary_dir/import.json") || retries="unknown"
   {
     echo "## Historical data dump"
     echo "| | |"
@@ -87,7 +90,8 @@ docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source
   "$image" alembic upgrade head
 started=$(date +%s)
 docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source")" \
-  "$image" python -m app.cli "$first" "$last" 2>&1 | tee "$import_log"
+  --volume "$summary_dir:/summary" \
+  "$image" python -m app.cli "$first" "$last" --summary /summary/import.json
 seconds=$(( $(date +%s) - started ))
 echo "Import took $(( seconds / 60 )) minutes"
 echo "::endgroup::"
