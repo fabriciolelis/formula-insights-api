@@ -16,8 +16,9 @@ LABEL org.opencontainers.image.source="https://github.com/fabriciolelis/formula-
 # shortcut: patches packages ahead of the base image; remove each one once
 # python:3.12-slim ships the fixed version or newer:
 # - libzstd1 1.5.7+dfsg-1+deb13u1 (CVE-2026-124851)
+# - libc6 and libc-bin 2.41-12+deb13u6 (CVE-2026-136270)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
+    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/*
 
 # Least privilege: the API, the importer, and migrations never run as root.
