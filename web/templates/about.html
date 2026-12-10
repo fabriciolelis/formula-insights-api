@@ -8,8 +8,8 @@ from <a href="https://github.com/lipis/flag-icons">flag-icons</a>, under the MIT
 <p>A GitHub Actions workflow builds every page. It restores past seasons from the
 latest data dump, imports the current season from Jolpica, and renders the pages
 from the API. The API image and the renderer come from the same release the local
-environment runs. The workflow is scheduled once a day, though GitHub sometimes
-starts it late, and it can also be run by hand. If a run fails, the previous pages
+environment runs. The workflow is scheduled four times a day, though GitHub
+sometimes starts a run late or skips it, and it can also be run by hand. If a run fails, the previous pages
 stay online.</p>
 <p>The local environment is a k3d cluster on the maintainer's laptop. Argo CD keeps
 it in step with the platform-gitops repository, so the cluster runs PostgreSQL, the
