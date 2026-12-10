@@ -36,10 +36,10 @@ def test_import_is_idempotent():
     session = sessionmaker(bind=engine)()
     importer = Importer(session, FakeJolpica())
 
-    assert importer.import_season(2024) == {
+    assert importer.import_season(2024).counts == {
         "races": 1, "results": 1, "driver_standings": 1, "constructor_standings": 1
     }
-    assert importer.import_season(2024) == {
+    assert importer.import_season(2024).counts == {
         "races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0
     }
     assert session.scalar(select(func.count()).select_from(Race)) == 1
@@ -63,8 +63,8 @@ def test_a_driver_can_have_two_results_in_one_race():
     session = sessionmaker(bind=engine)()
     importer = Importer(session, SharedDriveJolpica())
 
-    assert importer.import_season(1956)["results"] == 2
-    assert importer.import_season(1956)["results"] == 0
+    assert importer.import_season(1956).counts["results"] == 2
+    assert importer.import_season(1956).counts["results"] == 0
     stored = session.scalars(select(RaceResult).order_by(RaceResult.position)).all()
     assert [(result.number, result.position_text) for result in stored] == [("34", "1"), ("30", "R")]
 
@@ -78,5 +78,5 @@ def test_results_imported_before_car_numbers_are_claimed_not_duplicated():
     session.execute(update(RaceResult).values(number=None))  # as left by migration 0002
     session.commit()
 
-    assert importer.import_season(2024)["results"] == 0
+    assert importer.import_season(2024).counts["results"] == 0
     assert session.scalars(select(RaceResult.number)).all() == ["1"]

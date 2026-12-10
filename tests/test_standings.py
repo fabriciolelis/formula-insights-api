@@ -1,15 +1,17 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app import database
-from app.importer import Importer, StandingsNotUpdatedError
+from app.importer import Importer, SeasonOutcome
 from app.jolpica import UpstreamDataError
 from app.main import app
 from app.models import (
     ConstructorStanding,
     DriverStanding,
     DriverStandingConstructor,
+    Race,
     RaceResult,
 )
 from tests.fixtures.jolpica.client import FixtureJolpicaClient
@@ -18,7 +20,7 @@ from tests.test_importer import FakeJolpica
 
 def test_2024_standings_match_the_official_championship_including_sprints(sqlite_engine):
     with database.SessionLocal() as session:
-        counts = Importer(session, FixtureJolpicaClient()).import_season(2024)
+        counts = Importer(session, FixtureJolpicaClient()).import_season(2024).counts
     assert counts["driver_standings"] == 24
     assert counts["constructor_standings"] == 10
 
@@ -88,36 +90,85 @@ def count(session, model):
     return session.scalar(select(func.count()).select_from(model))
 
 
-def test_standings_failure_keeps_results_and_flags_the_run(sqlite_engine):
+def test_a_complete_season_is_imported(sqlite_engine):
     with database.SessionLocal() as session:
-        with pytest.raises(StandingsNotUpdatedError, match="could not be fetched") as error:
-            Importer(session, FailingStandingsJolpica()).import_season(2024)
-        assert error.value.counts["results"] == 1
+        outcome = Importer(session, FakeJolpica()).import_season(2024)
+    assert outcome == SeasonOutcome(
+        "imported",
+        {"races": 1, "results": 1, "driver_standings": 1, "constructor_standings": 1},
+    )
+
+
+def test_standings_that_cannot_be_fetched_make_a_partial_import(sqlite_engine):
+    with database.SessionLocal() as session:
+        outcome = Importer(session, FailingStandingsJolpica()).import_season(2024)
+        assert outcome.status == "partial"
+        assert outcome.reason == (
+            "standings could not be fetched: Jolpica standings total changed during pagination"
+        )
+        assert outcome.counts["results"] == 1
         assert count(session, RaceResult) == 1
         assert count(session, DriverStanding) == 0
 
 
-def test_standings_from_another_round_are_not_stored(sqlite_engine):
+def test_standings_from_another_round_make_a_partial_import(sqlite_engine):
     with database.SessionLocal() as session:
-        with pytest.raises(StandingsNotUpdatedError, match="round 2, but results go to round 1"):
-            Importer(session, LaterRoundStandingsJolpica()).import_season(2024)
+        outcome = Importer(session, LaterRoundStandingsJolpica()).import_season(2024)
+        assert outcome.status == "partial"
+        assert outcome.reason == "driver standings are for round 2, but results go to round 1"
+        assert outcome.counts == {
+            "races": 1, "results": 1, "driver_standings": 0, "constructor_standings": 0
+        }
         assert count(session, RaceResult) == 1
         assert count(session, DriverStanding) == 0
 
 
-def test_empty_upstream_standings_keep_the_stored_ones(sqlite_engine):
+def test_missing_standings_keep_the_stored_ones_in_a_partial_import(sqlite_engine):
     with database.SessionLocal() as session:
         Importer(session, FakeJolpica()).import_season(2024)
-        with pytest.raises(StandingsNotUpdatedError, match="kept the stored ones"):
-            Importer(session, EmptyStandingsJolpica()).import_season(2024)
+        outcome = Importer(session, EmptyStandingsJolpica()).import_season(2024)
+        assert outcome.status == "partial"
+        assert outcome.reason == "upstream returned no driver standings; kept the stored ones"
         assert count(session, DriverStanding) == 1
         assert count(session, ConstructorStanding) == 1
+
+
+class FailingRacesJolpica(FakeJolpica):
+    error: Exception
+
+    def __init__(self, error):
+        self.error = error
+
+    def races(self, season):
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (UpstreamDataError("Jolpica race total changed during pagination"),
+         "inconsistent data from Jolpica: Jolpica race total changed during pagination"),
+        (httpx.ConnectError("connection refused"),
+         "request to Jolpica failed: ConnectError: connection refused"),
+    ],
+)
+def test_races_or_results_that_cannot_be_fetched_fail_the_season(sqlite_engine, error, reason):
+    with database.SessionLocal() as session:
+        outcome = Importer(session, FailingRacesJolpica(error)).import_season(2024)
+        assert outcome == SeasonOutcome(
+            "failed",
+            {"races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0},
+            reason,
+        )
+        assert count(session, Race) == 0
 
 
 def test_seasons_without_standings_import_cleanly(sqlite_engine):
     """Early seasons have no constructors' championship upstream; that is not an error."""
     with database.SessionLocal() as session:
-        counts = Importer(session, EmptyStandingsJolpica()).import_season(2024)
+        outcome = Importer(session, EmptyStandingsJolpica()).import_season(2024)
+    assert outcome.status == "imported"
+    counts = outcome.counts
     assert counts["results"] == 1
     assert counts["constructor_standings"] == 0
 

@@ -48,7 +48,8 @@ class JolpicaClient:
     A `429` is retried after the time in `Retry-After` (60 seconds when it is
     missing), up to 5 times per request; a wait above 120 seconds or a sixth
     `429` is raised to the caller. Any other HTTP error is raised at once
-    (ADR-006 and its amendment).
+    (ADR-006 and its amendment). `retries` counts every retry the client has
+    made, for the import summary.
 
     Args:
         base_url: API root. Defaults to `JOLPICA_BASE_URL`, then the public
@@ -68,6 +69,7 @@ class JolpicaClient:
         self.base_url = base_url or os.getenv("JOLPICA_BASE_URL", "https://api.jolpi.ca/ergast/f1")
         self.limiter = limiter or default_limiter()
         self.sleep = sleep
+        self.retries = 0
 
     def races(self, season: int) -> list[dict]:
         """Return every race of a season.
@@ -228,6 +230,7 @@ class JolpicaClient:
                 wait, attempt + 1, MAX_RETRIES,
                 extra={"wait_seconds": wait, "attempt": attempt + 1, "path": path},
             )
+            self.retries += 1
             self.sleep(wait)
         response.raise_for_status()
         return response.json()
@@ -263,3 +266,24 @@ def retry_after_seconds(response: httpx.Response) -> int:
         return max(0, int(response.headers["Retry-After"]))
     except (KeyError, ValueError):
         return RETRY_AFTER_DEFAULT
+
+
+def upstream_reason(error: httpx.HTTPError | UpstreamDataError) -> str:
+    """Describe a failure caused by Jolpica in one line.
+
+    Args:
+        error: The HTTP or data error raised while reading from Jolpica.
+
+    Returns:
+        A short reason; for `429`, it includes `Retry-After` when Jolpica sends it.
+    """
+    if isinstance(error, UpstreamDataError):
+        return f"inconsistent data from Jolpica: {error}"
+    if isinstance(error, httpx.HTTPStatusError):
+        status = error.response.status_code
+        if status == 429:
+            retry_after = error.response.headers.get("Retry-After")
+            suffix = f", retry after {retry_after} s" if retry_after else ""
+            return f"Jolpica rate limit exceeded (HTTP 429){suffix}"
+        return f"Jolpica returned HTTP {status} for {error.request.url}"
+    return f"request to Jolpica failed: {type(error).__name__}: {error}"

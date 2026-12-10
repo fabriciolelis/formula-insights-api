@@ -48,10 +48,10 @@ def postgres_engine(bind_database):
 def test_2024_season_import_is_complete_and_idempotent_on_postgres(postgres_engine):
     with database.SessionLocal() as session:
         importer = Importer(session, FixtureJolpicaClient())
-        assert importer.import_season(2024) == {
+        assert importer.import_season(2024).counts == {
             "races": 24, "results": 479, "driver_standings": 24, "constructor_standings": 10
         }
-        assert importer.import_season(2024) == {
+        assert importer.import_season(2024).counts == {
             "races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0
         }
         assert session.scalar(select(func.count()).select_from(Race)) == 24
