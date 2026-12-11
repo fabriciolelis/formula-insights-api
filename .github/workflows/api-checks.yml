@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# Explicit bash adds pipefail (GitHub's default is bash -e without it), so a
+# failed command in a pipeline fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     name: Test and lint
@@ -121,7 +127,7 @@ jobs:
             exit 0
           fi
           cat trivy-report.txt
-          vulnerabilities=$(grep -oE '^Total: [0-9]+' trivy-report.txt | awk '{ s += $2 } END { print s + 0 }')
+          vulnerabilities=$(awk '/^Total: [0-9]+/ { s += $2 } END { print s + 0 }' trivy-report.txt)
           accepted=$(grep -cE '^(CVE|GHSA)-' .trivyignore || true)
           echo "vulnerabilities=$vulnerabilities" >> "$GITHUB_OUTPUT"
           echo "accepted=$accepted" >> "$GITHUB_OUTPUT"
@@ -133,7 +139,7 @@ jobs:
             echo "### Accepted vulnerabilities (.trivyignore)"
             echo "| Vulnerability | Expires |"
             echo "| --- | --- |"
-            grep -E '^(CVE|GHSA)-' .trivyignore | awk '{ sub("exp:", "", $2); print "| " $1 " | " $2 " |" }'
+            awk '/^(CVE|GHSA)-/ { sub("exp:", "", $2); print "| " $1 " | " $2 " |" }' .trivyignore
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The SBOM and the image archive are produced on every run so pull
