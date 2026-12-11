@@ -357,12 +357,26 @@ def test_the_publication_summary_lists_what_the_command_line_warns_about(
               "--data-date", "2024-12-09T06:30:00Z"], client=client)
     (tmp_path / "render.log").write_text(capsys.readouterr().out, encoding="utf-8")
 
-    # The command in publication.yml's summary step, run on the renderer's output.
+    assert summary_of_undecided_values(tmp_path) == 'nationality "Kenyan"'
+
+
+def test_the_publication_summary_lists_nothing_when_the_command_line_warns_about_nothing(
+    tmp_path,
+):
+    (tmp_path / "render.log").write_text("2024-12-09T06:30:00Z\n", encoding="utf-8")
+
+    assert summary_of_undecided_values(tmp_path) == ""
+
+
+def summary_of_undecided_values(directory):
+    """Runs the command in publication.yml's summary step on directory/render.log,
+    with the shell GitHub uses for `shell: bash` (pipefail included). Trailing
+    newlines are dropped, as the step's command substitution drops them."""
     workflow = (Path(__file__).parents[1] / ".github/workflows/publication.yml").read_text()
     command = re.search(r"undecided=\$\((.*?)\)\n", workflow, re.DOTALL).group(1)
-    summary = subprocess.run(["bash", "-c", command], cwd=tmp_path, check=True,
-                             capture_output=True, text=True).stdout
-    assert summary == 'nationality "Kenyan"\n'
+    return subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", command],
+                          cwd=directory, check=True, capture_output=True,
+                          text=True).stdout.rstrip("\n")
 
 
 def test_every_nationality_and_country_in_the_fixtures_has_a_flag_decision():

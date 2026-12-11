@@ -23,6 +23,12 @@ concurrency:
   group: data-dump
   cancel-in-progress: false
 
+# Explicit bash adds pipefail (GitHub's default is bash -e without it), so a
+# failed command in a pipeline fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   dump:
     name: Dump and verify
