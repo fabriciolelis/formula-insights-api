@@ -240,6 +240,17 @@ artifact and creates no Release. The same steps run locally with Docker:
 scripts/data-dump.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> 2023 2024 test.dump
 ```
 
+To compare two dumps, for example a renewed one with the previous Release,
+download both into new directories and print their row counts per table side
+by side (Docker only;
+see the sprint close runbook in `platform-docs`):
+
+```shell
+gh release download data-2026-12-05 -R fabriciolelis/formula-insights-api --pattern 'formula-insights-*.dump' --dir old
+gh release download data-2026-12-09 -R fabriciolelis/formula-insights-api --pattern 'formula-insights-*.dump' --dir new
+scripts/compare-dumps.sh old/*.dump new/*.dump data-2026-12-05 data-2026-12-09
+```
+
 ### Database migrations
 
 The schema is managed with [Alembic](https://alembic.sqlalchemy.org/)
