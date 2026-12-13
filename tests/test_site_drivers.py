@@ -1,0 +1,165 @@
+"""Driver pages and the season chart of the public site."""
+
+from itertools import pairwise
+
+from web.careers import driver_careers
+from web.chart import LABEL_GAP, SERIES_COLOURS, season_chart
+
+TEAM_A = {"id": "team_a", "name": "Team A"}
+TEAM_B = {"id": "team_b", "name": "Team B"}
+
+
+def person(driver_id: str, family_name: str) -> dict:
+    return {"id": driver_id, "given_name": "Given", "family_name": family_name, "nationality": "Test"}
+
+
+def result(driver: dict, position: int | None, team: dict = TEAM_A, points: float = 0) -> dict:
+    return {"position": position, "position_text": str(position or "R"), "points": points,
+            "status": "Finished", "driver": driver, "constructor": team}
+
+
+def row(driver: dict, position: int | None, points: float, wins: int, round_number: int,
+        teams: list[dict]) -> dict:
+    return {**driver, "position": position, "position_text": str(position or "E"),
+            "points": points, "wins": wins, "round": round_number, "constructors": teams}
+
+
+ANN = person("ann", "Able")
+BOB = person("bob", "Baker")
+
+
+def test_a_career_counts_starts_wins_podiums_and_titles_per_season():
+    results = {
+        (2020, 1): [result(ANN, 1), result(BOB, 2)],
+        (2020, 2): [result(BOB, 1), result(ANN, 4)],
+        (2021, 1): [result(ANN, 3, TEAM_B)],
+    }
+    standings = {
+        2020: {"drivers": [row(ANN, 1, 37, 1, 2, [TEAM_A]), row(BOB, 2, 43, 1, 2, [TEAM_A])],
+               "finished": True},
+        2021: {"drivers": [row(ANN, 1, 15, 0, 1, [TEAM_B])], "finished": False},
+    }
+
+    careers = driver_careers(results, standings)
+
+    ann = careers["ann"]
+    assert (ann["starts"], ann["wins"], ann["podiums"], ann["titles"]) == (3, 1, 2, 1)
+    assert (ann["first"], ann["last"], ann["last_team"]) == (2020, 2021, "team_b")
+    assert [season["year"] for season in ann["seasons"]] == [2020, 2021]
+    first, second = ann["seasons"]
+    assert (first["starts"], first["wins"], first["podiums"], first["points"]) == (2, 1, 1, 37)
+    assert (first["position_text"], first["finished"]) == ("1", True)
+    assert second["teams"] == [TEAM_B]
+    assert (second["finished"], second["round"]) == (False, 1)
+
+
+def test_a_shared_drive_counts_as_one_start():
+    """Like 1956 round 1: Fangio won in one car and retired in another."""
+    results = {(1956, 1): [result(ANN, 1), result(ANN, None)]}
+    careers = driver_careers(results, {1956: {"drivers": [], "finished": True}})
+
+    assert (careers["ann"]["starts"], careers["ann"]["wins"]) == (1, 1)
+
+
+def test_a_driver_who_changed_team_lists_both_in_the_order_raced():
+    results = {(2024, 1): [result(ANN, 5, TEAM_B)], (2024, 2): [result(ANN, 6, TEAM_A)]}
+    careers = driver_careers(results, {2024: {"drivers": [], "finished": True}})
+
+    assert careers["ann"]["seasons"][0]["teams"] == [TEAM_B, TEAM_A]
+
+
+def test_a_driver_missing_from_the_standings_has_no_points_or_position():
+    careers = driver_careers({(1950, 1): [result(ANN, 9)]}, {1950: {"drivers": [], "finished": True}})
+
+    season = careers["ann"]["seasons"][0]
+    assert (season["points"], season["position_text"]) == (None, None)
+    assert careers["ann"]["titles"] == 0
+
+
+# The season chart.
+
+RACES = [{"round": r, "name": f"Race {r} Grand Prix"} for r in range(1, 5)]
+
+
+def standings_row(driver_id: str, family_name: str, position: int | None) -> dict:
+    return {"id": driver_id, "given_name": "Given", "family_name": family_name,
+            "position": position, "position_text": str(position or "E")}
+
+
+def round_entry(round_number: int, points: dict[str, float]) -> dict:
+    return {"round": round_number,
+            "standings": [{"id": driver_id, "points": value} for driver_id, value in points.items()]}
+
+
+def test_the_chart_draws_the_top_five_in_standings_order_with_fixed_colours():
+    drivers = [standings_row(f"d{n}", f"Driver{n}", n) for n in range(1, 8)]
+    rounds = [round_entry(r, {f"d{n}": 10 * r * (8 - n) for n in range(1, 8)}) for r in (1, 2)]
+
+    chart = season_chart(rounds, drivers, RACES)
+
+    assert [series["id"] for series in chart["series"]] == ["d1", "d2", "d3", "d4", "d5"]
+    assert [series["colour"] for series in chart["series"]] == list(SERIES_COLOURS)
+
+
+def test_points_map_to_the_calendar_and_a_nice_scale():
+    drivers = [standings_row("ann", "Able", 1)]
+    rounds = [round_entry(1, {"ann": 25}), round_entry(2, {"ann": 43})]
+
+    chart = season_chart(rounds, drivers, RACES)
+
+    assert [tick["value"] for tick in chart["y_ticks"]] == [0, 10, 20, 30, 40, 50]
+    [series] = chart["series"]
+    assert [(p["round"], p["left"], p["top"]) for p in series["points"]] == [
+        (1, 0.0, 50.0), (2, 33.33, 14.0)
+    ]
+    assert series["points"][1]["title"] == "Able · round 2, Race 2 Grand Prix: 43 pts"
+    assert series["path"] == "M0,500 L333.3,140"
+
+
+def test_end_labels_never_overlap():
+    drivers = [standings_row(f"d{n}", f"Driver{n}", n) for n in range(1, 4)]
+    rounds = [round_entry(r, {"d1": 100, "d2": 99, "d3": 98}) for r in (1, 2)]
+
+    tops = sorted(series["label_top"] for series in season_chart(rounds, drivers, RACES)["series"])
+
+    assert all(b - a >= LABEL_GAP - 1e-9 for a, b in pairwise(tops))
+    assert 0 <= tops[0] and tops[-1] <= 100
+
+
+def test_a_driver_who_had_not_raced_yet_has_no_point_for_that_round():
+    drivers = [standings_row("ann", "Able", 1), standings_row("bob", "Baker", 2)]
+    rounds = [round_entry(1, {"ann": 25}), round_entry(2, {"ann": 25, "bob": 18})]
+
+    bob = season_chart(rounds, drivers, RACES)["series"][1]
+
+    assert [point["round"] for point in bob["points"]] == [2]
+
+
+def test_the_table_view_has_a_row_per_stored_round():
+    drivers = [standings_row("ann", "Able", 1)]
+    rounds = [round_entry(1, {"ann": 25}), round_entry(2, {"ann": 43})]
+
+    chart = season_chart(rounds, drivers, RACES)
+
+    assert chart["table"] == [
+        {"round": 1, "race": "Race 1 Grand Prix", "values": [25]},
+        {"round": 2, "race": "Race 2 Grand Prix", "values": [43]},
+    ]
+
+
+def test_there_is_no_chart_without_two_stored_rounds_or_a_classified_driver():
+    drivers = [standings_row("ann", "Able", 1)]
+    assert season_chart([round_entry(1, {"ann": 25})], drivers, RACES) is None
+    assert season_chart([], drivers, RACES) is None
+    rounds = [round_entry(1, {"ann": 25}), round_entry(2, {"ann": 43})]
+    assert season_chart(rounds, [standings_row("ann", "Able", None)], RACES) is None
+
+
+def test_end_labels_at_the_bottom_stay_inside_the_plot():
+    drivers = [standings_row(f"d{n}", f"Driver{n}", n) for n in range(1, 6)]
+    rounds = [round_entry(r, {f"d{n}": 0 for n in range(1, 6)} | {"d1": 1}) for r in (1, 2)]
+
+    tops = sorted(series["label_top"] for series in season_chart(rounds, drivers, RACES)["series"])
+
+    assert all(b - a >= LABEL_GAP - 1e-9 for a, b in pairwise(tops))
+    assert 0 <= tops[0] and tops[-1] <= 100

@@ -1,0 +1,91 @@
+"""Each driver's career, built from the race results and season standings the site already reads."""
+
+
+def driver_careers(
+    results: dict[tuple[int, int], list[dict]], standings: dict[int, dict]
+) -> dict[str, dict]:
+    """Summarise every driver who has a race result, season by season.
+
+    Starts, wins and podiums come from the race results, counted once per race,
+    so a shared drive (two cars in one race, as in the 1950s) is one start.
+    Points and championship position come from the official season standings;
+    a driver missing from them has neither.
+
+    Args:
+        results: Race results by `(season, round)`, as the API returns them.
+        standings: By season, `{"drivers": [...], "finished": bool}`, the
+            drivers being the API's season standings.
+
+    Returns:
+        By driver id: `id`, `given_name`, `family_name`, `nationality`,
+        `last_team` (constructor id of the last race), `first` and `last`
+        season, career `starts`, `wins`, `podiums` and `titles` (finished
+        seasons won), and `seasons`, in year order, each with `year`, `teams`
+        (`{"id", "name"}` in the order raced for), `starts`, `wins`, `podiums`,
+        `points`, `position`, `position_text`, `finished` and `round` (the
+        round the standings reflect).
+    """
+    careers: dict[str, dict] = {}
+    for (year, _round), race_results in sorted(results.items()):
+        best: dict[str, dict] = {}
+        for entry in race_results:
+            driver_id = entry["driver"]["id"]
+            career = careers.setdefault(driver_id, _new_career(entry["driver"]))
+            season = _season(career, year)
+            if entry["constructor"] not in season["teams"]:
+                season["teams"].append(entry["constructor"])
+            career["last_team"] = entry["constructor"]["id"]
+            position = entry["position"]
+            kept = best.get(driver_id)
+            if kept is None or (position or 999) < (kept["position"] or 999):
+                best[driver_id] = entry
+        for driver_id, entry in best.items():
+            season = careers[driver_id]["seasons"][-1]
+            season["starts"] += 1
+            season["wins"] += entry["position"] == 1
+            season["podiums"] += entry["position"] is not None and entry["position"] <= 3
+
+    for year, season_standings in standings.items():
+        for row in season_standings["drivers"]:
+            career = careers.get(row["id"])
+            season = next((s for s in career["seasons"] if s["year"] == year), None) if career else None
+            if season is None:
+                continue
+            season.update(
+                points=row["points"], position=row["position"],
+                position_text=row["position_text"], round=row["round"],
+            )
+
+    for career in careers.values():
+        seasons = career["seasons"]
+        for season in seasons:
+            season["finished"] = standings.get(season["year"], {}).get("finished", False)
+        career["first"], career["last"] = seasons[0]["year"], seasons[-1]["year"]
+        for total in ("starts", "wins", "podiums"):
+            career[total] = sum(season[total] for season in seasons)
+        career["titles"] = sum(
+            1 for season in seasons if season["finished"] and season["position"] == 1
+        )
+    return careers
+
+
+def _new_career(driver: dict) -> dict:
+    return {
+        "id": driver["id"],
+        "given_name": driver["given_name"],
+        "family_name": driver["family_name"],
+        "nationality": driver["nationality"],
+        "last_team": None,
+        "seasons": [],
+    }
+
+
+def _season(career: dict, year: int) -> dict:
+    seasons = career["seasons"]
+    if not seasons or seasons[-1]["year"] != year:
+        seasons.append({
+            "year": year, "teams": [], "starts": 0, "wins": 0, "podiums": 0,
+            "points": None, "position": None, "position_text": None,
+            "finished": False, "round": None,
+        })
+    return seasons[-1]
