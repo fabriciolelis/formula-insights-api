@@ -200,6 +200,18 @@ those with races get a page. Every page is a directory with an `index.html` and
 every link is relative, so the site works under any path. Jinja is installed
 only with the `web` extra; the container image does not include it.
 
+`tests/test_site_browser.py` opens the rendered site in headless Chromium at
+320, 375 and 1280 pixels wide: no page or card may scroll sideways, podium
+surnames stay whole on one line, and axe-core (fetched from npm and checked
+against its pinned integrity) must find no WCAG 2.2 AA violation. CI runs them;
+locally they are skipped until you install the browser:
+
+```powershell
+uv sync --extra dev --extra web --extra browser
+uv run playwright install chromium
+uv run pytest tests/test_site_browser.py
+```
+
 ### Publication
 
 The **Publication** workflow publishes the public site to

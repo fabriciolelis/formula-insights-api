@@ -54,7 +54,11 @@ jobs:
         run: python -m pip install uv==0.13.1
 
       - name: Install locked dependencies
-        run: uv sync --frozen --extra dev --extra web
+        run: uv sync --frozen --extra dev --extra web --extra browser
+
+      # For tests/test_site_browser.py; in CI a missing browser fails them.
+      - name: Install Chromium for the browser tests
+        run: uv run playwright install --with-deps chromium
 
       - name: Apply migrations and check for drift
         env:

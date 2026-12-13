@@ -6,14 +6,14 @@
 <h1>Seasons</h1>
 <section class="card">
   <table class="seasons">
-    <thead><tr><th>Season</th><th>Drivers' champion</th><th>Constructors' champion</th><th class="n">Races</th></tr></thead>
+    <thead><tr><th>Season</th><th>Drivers' champion</th><th>Constructors' champion</th><th class="n races-col">Races</th></tr></thead>
 {% for season in seasons %}
 {% set leader = "" if season.finished else '<span class="leader">Leader</span>' %}
     <tr>
       <td class="year"><a href="{{ season.year }}/">{{ season.year }}</a></td>
       <td>{% if season.drivers %}{{ driver(season.drivers[0], last_team(season.drivers[0])) }}{{ leader | safe }}{% else %}<span class="team">No standings yet</span>{% endif %}</td>
       <td>{% if season.constructors %}<span class="constructor"><span class="stripe" style="background:{{ season.constructors[0].id | team_colour }}"></span>{{ season.constructors[0].name }}</span>{{ leader | safe }}{% else %}<span class="team">No constructors' championship</span>{% endif %}</td>
-      <td class="n">{{ season.race_count }}</td>
+      <td class="n races-col">{{ season.race_count }}</td>
     </tr>
 {% endfor %}
   </table>

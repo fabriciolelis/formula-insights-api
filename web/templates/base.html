@@ -101,7 +101,9 @@ nav .races{display:none}
 .card{overflow-x:auto}
 .card:has(table){background:linear-gradient(to left,var(--surface) 30%,#0000) right/24px 100% no-repeat local,linear-gradient(to left,var(--shadow),#0000) right/12px 100% no-repeat scroll,var(--surface)}
 td,th{padding:6px 4px}
-#drivers .team-col,#results .status-col,.calendar .circuit-col{display:none}
+#drivers .team-col,#results .status-col,.calendar .circuit-col,.seasons .races-col{display:none}
+td .driver{display:inline;white-space:normal}
+td .driver .helmet,td .driver .flag{margin-right:6px;vertical-align:middle}
 .constructor{white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
