@@ -158,3 +158,52 @@ def test_a_season_without_results_asks_for_no_round(sqlite_engine):
         assert outcome.status == "imported"
         assert jolpica.asked == []
         assert stored_rounds(session) == {}
+
+
+def api_client():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    return TestClient(app)
+
+
+def test_rounds_endpoint_serves_2024(sqlite_engine):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+    client = api_client()
+
+    rounds = client.get("/seasons/2024/standings/drivers/rounds").json()
+
+    assert [entry["round"] for entry in rounds] == list(range(1, 25))
+    assert rounds[0]["standings"][0] == {
+        "position": 1, "position_text": "1", "id": "max_verstappen", "points": 26.0, "wins": 1
+    }
+    season = client.get("/seasons/2024/standings/drivers").json()
+    assert [(row["id"], row["position"], row["points"]) for row in rounds[-1]["standings"]] == [
+        (row["id"], row["position"], row["points"]) for row in season
+    ]
+
+
+class ExcludedDriverJolpica(RoundsJolpica):
+    def driver_standings(self, season, round_number=None):
+        table = super().driver_standings(season, round_number)
+        excluded = {**standing(0, "E"), "position": "",
+                    "Driver": {**DRIVER, "driverId": "excluded-driver"}}
+        return {**table, "standings": [excluded, *table["standings"]]}
+
+
+def test_rounds_endpoint_lists_excluded_drivers_last(sqlite_engine):
+    with database.SessionLocal() as session:
+        Importer(session, ExcludedDriverJolpica(2)).import_season(2024)
+
+    rounds = api_client().get("/seasons/2024/standings/drivers/rounds").json()
+
+    assert [[row["id"] for row in entry["standings"]] for entry in rounds] == [
+        ["test-driver", "excluded-driver"], ["test-driver", "excluded-driver"]
+    ]
+    assert rounds[0]["standings"][1]["position"] is None
+
+
+def test_rounds_endpoint_is_empty_for_an_unknown_season(sqlite_engine):
+    assert api_client().get("/seasons/1949/standings/drivers/rounds").json() == []

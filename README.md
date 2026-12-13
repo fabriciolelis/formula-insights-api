@@ -16,6 +16,7 @@ GET /ready
 GET /metrics
 GET /seasons/{year}/races
 GET /seasons/{year}/standings/drivers
+GET /seasons/{year}/standings/drivers/rounds
 GET /seasons/{year}/standings/constructors
 GET /seasons/{year}/races/{round}/results
 ```
@@ -46,6 +47,16 @@ previous standings are kept. That season is a partial import: the import
 reports its reason, goes on with the next season, and exits with code 3.
 Seasons imported before standings were added return empty standings until
 they are imported again.
+
+`/standings/drivers/rounds` lists the official driver standings after every
+round, rounds in order: `[{"round": 1, "standings": [{"position", "position_text",
+"id", "points", "wins"}]}]`, each round ordered like the season's standings. The
+latest round is stored from the season's standings, at no extra request; each
+earlier round with results is fetched once from Jolpica and never again, since
+history is final (ADR-006). A round that cannot be fetched, or that Jolpica
+returns empty, makes the season a partial import; the rounds already fetched are
+kept and the next import fetches the rest. Seasons imported before migration
+0005 have no rounds until they are imported again.
 
 ## Responsibilities
 
