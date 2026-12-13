@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "helmet.html" import driver with context %}
+{% block title %}Drivers · Formula Insights{% endblock %}
+{% block description %}Every Formula 1 driver with a race result since 1950, with their seasons, starts and wins.{% endblock %}
+{% block content %}
+<h1>Drivers</h1>
+<section class="card">
+  <table class="all-drivers">
+    <thead><tr><th>Driver</th><th>Seasons</th><th class="n starts-col">Starts</th><th class="n">Wins</th></tr></thead>
+{% for career in drivers %}
+    <tr><td>{{ driver(career, career.last_team) }}</td><td>{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</td><td class="n starts-col">{{ career.starts }}</td><td class="n">{{ career.wins }}</td></tr>
+{% endfor %}
+  </table>
+</section>
+{% endblock %}

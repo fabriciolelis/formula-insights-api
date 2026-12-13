@@ -211,6 +211,13 @@ those with races get a page. Every page is a directory with an `index.html` and
 every link is relative, so the site works under any path. Jinja is installed
 only with the `web` extra; the container image does not include it.
 
+Every driver with a race result gets a page under `drivers/<id>/`, with their
+career season by season, and `drivers/` lists them all by surname. A season's
+page draws the points of its top five after every round from
+`/standings/drivers/rounds`; a season without stored rounds has no chart. The
+chart needs no JavaScript: the lines are SVG, the labels are HTML, hovering a
+point shows its value, and a table under the chart holds the same numbers.
+
 `tests/test_site_browser.py` opens the rendered site in headless Chromium at
 320, 375 and 1280 pixels wide: no page or card may scroll sideways, podium
 surnames stay whole on one line, and axe-core (fetched from npm and checked

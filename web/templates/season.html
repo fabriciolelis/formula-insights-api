@@ -31,6 +31,49 @@
   </div>
 {% endif %}
 </section>
+{% if chart %}
+<section class="card chart-card" aria-labelledby="chart-title">
+  <div class="label" id="chart-title">Points after each round</div>
+  <ul class="legend">
+{% for series in chart.series %}
+    <li><span class="swatch" style="background:{{ series.colour }}"></span><b>{{ series.abbr }}</b>{{ series.name }}</li>
+{% endfor %}
+  </ul>
+  <p class="sr-only">A line chart of the championship points of the top {{ chart.series | length }} after each round; the table below has the same numbers.</p>
+  <div class="plot" aria-hidden="true">
+{% for tick in chart.y_ticks %}
+    <span class="ytick" style="top:{{ tick.top }}%">{{ "%g" | format(tick.value) }}</span>
+{% endfor %}
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+{% for tick in chart.y_ticks %}
+      <line class="grid" x1="0" x2="1000" y1="{{ tick.top * 10 }}" y2="{{ tick.top * 10 }}"/>
+{% endfor %}
+{% for series in chart.series %}
+      <path d="{{ series.path }}" stroke="{{ series.colour }}"/>
+{% endfor %}
+    </svg>
+{% for series in chart.series %}
+{% for point in series.points %}
+    <span class="dot" style="left:{{ point.left }}%;top:{{ point.top }}%;--c:{{ series.colour }}" title="{{ point.title }}"></span>
+{% endfor %}
+    <span class="end" style="top:{{ series.label_top }}%"><span class="long">{{ series.label }}</span><span class="short">{{ series.abbr }}</span></span>
+{% endfor %}
+{% for tick in chart.x_ticks %}
+    <span class="xtick" style="left:{{ tick.left }}%">{{ tick.round }}</span>
+{% endfor %}
+    <span class="axis">Round</span>
+  </div>
+  <details>
+    <summary>Show as a table</summary>
+    <table class="points-table">
+      <thead><tr><th>Round</th><th class="race-col">Race</th>{% for series in chart.series %}<th class="n"><abbr title="{{ series.name }}">{{ series.abbr }}</abbr></th>{% endfor %}</tr></thead>
+{% for entry in chart.table %}
+      <tr><td>{{ entry.round }}</td><td class="race-col">{{ entry.race }}</td>{% for value in entry["values"] %}<td class="n">{{ "%g" | format(value) if value is not none else "–" }}</td>{% endfor %}</tr>
+{% endfor %}
+    </table>
+  </details>
+</section>
+{% endif %}
 <div class="cols">
   <section class="card">
     <div class="label">Drivers</div>
