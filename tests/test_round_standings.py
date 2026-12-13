@@ -1,4 +1,4 @@
-"""Driver standings after every round (docs/superpowers/specs/2026-12-13-round-standings-design.md)."""
+"""Driver standings after every round: import and endpoint."""
 
 import httpx
 from sqlalchemy import select
