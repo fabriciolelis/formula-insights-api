@@ -6,87 +6,105 @@
 <title>{% block title %}Formula Insights{% endblock %}</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#e6e6e6;display:grid;grid-template-columns:240px 1fr;min-height:100vh}
-a{color:inherit;text-decoration:none}
+:root{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+a{color:inherit;text-decoration:none;transition:color .15s,background-color .15s}
 a:hover{color:#fff}
-nav{background:#171a21;border-right:1px solid #262b36;height:100vh;position:sticky;top:0;overflow:auto;padding-bottom:16px}
-nav .brand{display:block;padding:16px;font-weight:700;letter-spacing:.5px;color:#ff4d4d}
-nav a.item,nav span.item{display:flex;gap:8px;padding:6px 16px;color:#aab}
-nav a.item:hover,nav a.on{background:#232835;color:#fff}
-nav small{color:#667;width:22px;flex:none}
-nav .section{padding:12px 16px 4px;color:#667;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:8px;top:-48px;z-index:10;background:var(--accent);color:#000;padding:8px 12px;border-radius:6px;font-weight:600}
+.skip:focus{top:8px;color:#000}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+nav{background:var(--surface);border-right:1px solid var(--border);height:100vh;position:sticky;top:0;overflow:auto;padding-bottom:16px}
+nav .brand{display:block;padding:16px;font-weight:700;letter-spacing:.5px;color:var(--accent)}
+nav a.item,nav span.item{display:flex;gap:8px;padding:6px 16px;color:var(--text-2)}
+nav a.item:hover,nav a.on{background:var(--surface-2);color:#fff}
+nav small{color:var(--text-3);width:22px;flex:none}
+nav .section{padding:12px 16px 4px;color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 main{padding:24px 32px;max-width:1100px;width:100%}
-h1{margin:0 0 16px}
-.card{background:#171a21;border:1px solid #262b36;border-radius:10px;padding:16px}
+h1{margin:0 0 16px;text-wrap:balance}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
 .intro{padding:28px;margin-bottom:16px}
-.intro p{color:#aab;max-width:640px}
-.intro a,.more{color:#ff4d4d}
+.intro h1{font-size:clamp(24px,6vw,32px)}
+.intro p{color:var(--text-2);max-width:640px;font-size:15px}
+.intro a,.more{color:var(--accent)}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .label{color:#889;font-size:12px;text-transform:uppercase;margin-bottom:8px}
 table{width:100%;border-collapse:collapse}
-td,th{padding:6px 8px;border-bottom:1px solid #232835;text-align:left}
+td,th{padding:6px 8px;border-bottom:1px solid var(--surface-2);text-align:left}
 th{color:#889;font-weight:500;font-size:12px}
-td.n,th.n{text-align:right}
-.driver{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.driver,.constructor{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.constructor .stripe{margin-right:0;flex:none}
 .helmet{flex:none}
-.podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;align-items:end}
-.step{background:#0f1115;border:1px solid #262b36;border-radius:10px;padding:16px 8px;text-align:center}
-.step.first{border-color:#ff4d4d;padding:28px 8px}
-.pos{font-size:28px;font-weight:800;color:#ff4d4d}
+.podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;align-items:end;list-style:none;margin:0;padding:0}
+.podium .step:nth-child(1){order:2}
+.podium .step:nth-child(2){order:1}
+.podium .step:nth-child(3){order:3}
+.step{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px 8px;text-align:center;min-width:0}
+.step.first{border-color:var(--accent);padding:28px 8px}
+.pos{font-size:28px;font-weight:800;color:var(--accent)}
 .step .helmet{display:block;margin:8px auto 4px}
-.step .given{color:#aab;font-size:13px}
-.step .surname{font-size:16px;font-weight:800;letter-spacing:.5px;overflow-wrap:anywhere}
-.step.first .surname{font-size:19px}
+.step .given{color:var(--text-2);font-size:13px}
+.step .surname{font-size:clamp(11px,3.4vw,16px);font-weight:800;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step.first .surname{font-size:clamp(12px,3.8vw,19px)}
+.step .surname .flag{display:block;margin:0 auto 4px}
 .champions{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
 .big{font-size:22px;font-weight:700;margin:4px 0}
 .stripe{display:inline-block;width:4px;height:14px;margin-right:8px;vertical-align:middle}
 .calendar,.race-podium + .card{margin-top:16px}
 td a{color:#fff}
-td a:hover{color:#ff4d4d}
+td a:hover{color:var(--accent);text-decoration:underline}
 .seasons .year{font-weight:800}
-.seasons .year a{color:#ff4d4d}
+.seasons .year a{color:var(--accent)}
 .flag{width:20px;height:15px;border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px #0006;flex:none}
 .race-title{display:flex;gap:12px;align-items:center}
 .race-title .flag{width:32px;height:24px}
-.surname .flag{margin-right:6px}
-.leader{font-size:11px;color:#ff4d4d;border:1px solid #ff4d4d55;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:600;text-transform:uppercase}
+.leader{font-size:11px;color:var(--accent);border:1px solid #ff4d4d55;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:600;text-transform:uppercase}
 .team{color:#889}
-footer{color:#667;font-size:12px;margin-top:32px}
+footer{color:var(--text-3);font-size:12px;margin-top:32px}
 footer a{text-decoration:underline}
 @media (max-width:760px){
 body{display:block}
-nav{position:static;height:auto;border-right:0;border-bottom:1px solid #262b36}
+nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px}
+nav .brand{flex-basis:100%;padding:4px 8px}
+nav a.item{padding:10px 12px;border-radius:6px;min-height:44px;align-items:center}
+nav .section{display:none}
 main{padding:16px}
 .cols{grid-template-columns:1fr}
 .podium{gap:6px}
-.step{padding:12px 4px;min-width:0}
+.step{padding:12px 4px}
 .step.first{padding:18px 4px}
 .pos{font-size:22px}
-.step .surname,.step.first .surname{font-size:14px}
+.step .surname,.step.first .surname{letter-spacing:0}
 .champions{grid-template-columns:1fr}
 nav .races{display:none}
 .card{overflow-x:auto}
+.card:has(table){background:linear-gradient(to left,var(--surface) 30%,#0000) right/24px 100% no-repeat local,linear-gradient(to left,#0006,#0000) right/12px 100% no-repeat scroll,var(--surface)}
 td,th{padding:6px 4px}
+#drivers .team-col,#results .status-col{display:none}
+.constructor{white-space:normal}
 }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<nav>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Primary">
   <a class="brand" href="{{ root }}">FORMULA INSIGHTS</a>
-  <a class="item{% if active == 'home' %} on{% endif %}" href="{{ root }}"><small>⌂</small>Home</a>
-  <a class="item{% if active == 'seasons' %} on{% endif %}" href="{{ root }}seasons/"><small>☰</small>Seasons</a>
-  <a class="item{% if active == 'about' %} on{% endif %}" href="{{ root }}about/"><small>i</small>About</a>
+  <a class="item{% if active == 'home' %} on{% endif %}"{% if active == 'home' %} aria-current="page"{% endif %} href="{{ root }}"><small aria-hidden="true">⌂</small>Home</a>
+  <a class="item{% if active == 'seasons' %} on{% endif %}"{% if active == 'seasons' %} aria-current="page"{% endif %} href="{{ root }}seasons/"><small aria-hidden="true">☰</small>Seasons</a>
+  <a class="item{% if active == 'about' %} on{% endif %}"{% if active == 'about' %} aria-current="page"{% endif %} href="{{ root }}about/"><small aria-hidden="true">i</small>About</a>
 {% if year is defined %}
   <div class="section">{{ year }} season</div>
-  <a class="item{% if active == 'season' %} on{% endif %}" href="{{ root }}seasons/{{ year }}/"><small>★</small>Championship</a>
+  <a class="item{% if active == 'season' %} on{% endif %}"{% if active == 'season' %} aria-current="page"{% endif %} href="{{ root }}seasons/{{ year }}/"><small aria-hidden="true">★</small>Championship</a>
   <div class="races">
 {% for each in races %}
-  <a class="item{% if active == 'race' and each.round == race.round %} on{% endif %}" href="{{ root }}seasons/{{ year }}/races/{{ each.round }}/"><small>{{ each.round }}</small>{{ each.name | replace(" Grand Prix", "") }}</a>
+  <a class="item{% if active == 'race' and each.round == race.round %} on{% endif %}"{% if active == 'race' and each.round == race.round %} aria-current="page"{% endif %} href="{{ root }}seasons/{{ year }}/races/{{ each.round }}/"><small>{{ each.round }}</small>{{ each.name | replace(" Grand Prix", "") }}</a>
 {% endfor %}
   </div>
 {% endif %}
 </nav>
-<main>
+<main id="main">
 {% block content %}{% endblock %}
 <footer>
   Data: <a href="https://github.com/jolpica/jolpica-f1">Jolpica F1</a>,

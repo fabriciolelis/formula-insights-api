@@ -34,9 +34,9 @@
   <section class="card">
     <div class="label">Drivers</div>
     <table id="drivers">
-      <tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n">Pts</th></tr>
+      <thead><tr><th>Pos</th><th>Driver</th><th class="team-col">Team</th><th class="n">Wins</th><th class="n">Pts</th></tr></thead>
 {% for standing in drivers %}
-      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="team">{{ last_team_name(standing) }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
+      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="team team-col">{{ last_team_name(standing) }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
 {% endfor %}
     </table>
   </section>
@@ -44,9 +44,9 @@
     <div class="label">Constructors</div>
 {% if constructors %}
     <table id="constructors">
-      <tr><th>Pos</th><th>Constructor</th><th class="n">Wins</th><th class="n">Pts</th></tr>
+      <thead><tr><th>Pos</th><th>Constructor</th><th class="n">Wins</th><th class="n">Pts</th></tr></thead>
 {% for standing in constructors %}
-      <tr><td>{{ standing.position_text }}</td><td><span class="stripe" style="background:{{ standing.id | team_colour }}"></span>{{ standing.name }}</td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
+      <tr><td>{{ standing.position_text }}</td><td><span class="constructor"><span class="stripe" style="background:{{ standing.id | team_colour }}"></span>{{ standing.name }}</span></td><td class="n">{{ standing.wins }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
 {% endfor %}
     </table>
 {% else %}
@@ -60,7 +60,7 @@
 <section class="card calendar">
   <div class="label">Calendar</div>
   <table>
-    <tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr>
+    <thead><tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr></thead>
 {% for race in races %}
     <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td><span class="driver">{{ flag(race.circuit.country | country_flag, race.circuit.country) }}<a href="races/{{ race.round }}/">{{ race.name }}</a></span></td><td>{{ race.circuit.name }}{% if race.circuit.country %}<div class="team">{{ race.circuit.locality }}, {{ race.circuit.country }}</div>{% endif %}</td></tr>
 {% endfor %}
