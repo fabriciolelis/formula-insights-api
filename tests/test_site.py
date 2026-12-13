@@ -67,8 +67,8 @@ def test_home_introduces_the_project_with_the_latest_podium_and_the_top_five(sit
     assert "Formula 1 history, from a platform engineering project" in home
     assert 'href="./about/"' in home
     assert "Abu Dhabi Grand Prix" in home
-    podium = [home.index(name) for name in ("SAINZ", "NORRIS", "LECLERC")]
-    assert podium == sorted(podium), "podium reads P2, P1, P3, surnames first"
+    podium = [home.index(name) for name in ("NORRIS", "SAINZ", "LECLERC")]
+    assert podium == sorted(podium), "podium reads P1, P2, P3; CSS places P1 in the middle"
     top = home[home.index("Championship"):]
     order = [top.index(name) for name in ("Max Verstappen", "Lando Norris", "Charles Leclerc",
                                           "Oscar Piastri", "Carlos Sainz")]
@@ -198,8 +198,9 @@ def test_each_race_links_to_its_results_in_finishing_order(site):
 def test_the_race_podium_leads_with_the_driver(site):
     results = page(site, "seasons/2024/races/1")
     podium = section(results, 'class="podium"', "</section>")
-    assert [podium.index(n) for n in ("PÉREZ", "VERSTAPPEN", "SAINZ")] == sorted(
-        podium.index(n) for n in ("PÉREZ", "VERSTAPPEN", "SAINZ"))
+    assert [podium.index(n) for n in ("VERSTAPPEN", "PÉREZ", "SAINZ")] == sorted(
+        podium.index(n) for n in ("VERSTAPPEN", "PÉREZ", "SAINZ"))
+    assert podium.startswith('class="podium"') and podium.count("<li ") == 3, "an ordered list"
     assert "Max" in podium and "Red Bull" in podium
     assert podium.count("class=\"helmet\"") == 3, "a helmet per driver, no car"
 
@@ -414,3 +415,15 @@ def test_the_home_and_about_texts_claim_nothing_the_platform_does_not_do(site):
     about = page(site, "about")
     assert "k3d cluster on the maintainer's laptop" in about
     assert "Nothing runs in the cloud yet" in about
+
+
+def test_pages_mark_the_current_page_and_name_their_table_columns(site):
+    for path, current in (("", "Home"), ("seasons", "Seasons"), ("seasons/2024", "Championship"),
+                          ("seasons/2024/races/1", "Bahrain")):
+        html = page(site, path)
+        nav = html[html.index("<nav"):html.index("</nav>")]
+        assert nav.count('aria-current="page"') == 1
+        current_link = nav[nav.index('aria-current="page"'):]
+        assert current in current_link[:current_link.index("</a>")]
+        assert 'href="#main"' in html and '<main id="main">' in html
+        assert html.count("<table") == html.count("<thead"), path

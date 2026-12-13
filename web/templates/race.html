@@ -11,9 +11,9 @@
 <section class="card">
   <div class="label">Classification</div>
   <table id="results">
-    <tr><th>Pos</th><th>Driver</th><th>Constructor</th><th>Status</th><th class="n">Pts</th></tr>
+    <thead><tr><th>Pos</th><th>Driver</th><th>Constructor</th><th class="status-col">Status</th><th class="n">Pts</th></tr></thead>
 {% for result in results %}
-    <tr><td>{{ result.position_text }}</td><td>{{ driver(result.driver, result.constructor.id) }}</td><td><span class="stripe" style="background:{{ result.constructor.id | team_colour }}"></span>{{ result.constructor.name }}</td><td>{{ result.status }}</td><td class="n">{{ "%g" | format(result.points) }}</td></tr>
+    <tr><td>{{ result.position_text }}</td><td>{{ driver(result.driver, result.constructor.id) }}</td><td><span class="constructor"><span class="stripe" style="background:{{ result.constructor.id | team_colour }}"></span>{{ result.constructor.name }}</span></td><td class="status-col">{{ result.status }}</td><td class="n">{{ "%g" | format(result.points) }}</td></tr>
 {% endfor %}
   </table>
 </section>

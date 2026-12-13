@@ -18,6 +18,7 @@
   <section class="card">
     <div class="label">Championship</div>
     <table>
+      <thead class="sr-only"><tr><th>Pos</th><th>Driver</th><th class="n">Pts</th></tr></thead>
 {% for standing in top_five %}
       <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
 {% endfor %}

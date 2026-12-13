@@ -21,19 +21,20 @@
 {{ standing.constructors[-1].name if standing.constructors else "" }}
 {%- endmacro %}
 
-{# P2, P1, P3. Each step leads with the driver: helmet above, given name small,
-   surname large, team below; long given names never squeeze the surname. #}
+{# P1, P2, P3 in reading order; CSS lays the steps out as P2, P1, P3. Each step
+   leads with the driver: helmet above, given name small, surname large on one
+   line, team below; long given names never squeeze the surname. #}
 {% macro podium(results) -%}
-<div class="podium">
-{% for place in [1, 0, 2] if results | length > place %}
+<ol class="podium">
+{% for place in [0, 1, 2] if results | length > place %}
 {% set result = results[place] %}
-  <div class="step{% if place == 0 %} first{% endif %}">
+  <li class="step{% if place == 0 %} first{% endif %}">
     <div class="pos">P{{ place + 1 }}</div>
     {{ helmet(result.constructor.id, 34) }}
     <div class="given">{{ result.driver.given_name }}</div>
-    <div class="surname">{{ flag(result.driver.nationality | nationality_flag, result.driver.nationality) }}{{ result.driver.family_name | upper }}</div>
+    <div class="surname" title="{{ result.driver.given_name }} {{ result.driver.family_name }}">{{ flag(result.driver.nationality | nationality_flag, result.driver.nationality) }}{{ result.driver.family_name | upper }}</div>
     <div class="team">{{ result.constructor.name }}</div>
-  </div>
+  </li>
 {% endfor %}
-</div>
+</ol>
 {%- endmacro %}
