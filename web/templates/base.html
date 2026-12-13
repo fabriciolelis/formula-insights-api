@@ -4,12 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Formula Insights{% endblock %}</title>
+<meta name="description" content="{% block description %}Every Formula 1 season since 1950: champions, standings, calendars and race results.{% endblock %}">
+<link rel="icon" href="{{ root }}favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f1115">
+<meta property="og:site_name" content="Formula Insights">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+{% if site_url and page_path is not none %}
+<link rel="canonical" href="{{ site_url }}{{ page_path }}">
+<meta property="og:url" content="{{ site_url }}{{ page_path }}">
+{% endif %}
+{% if site_url %}
+<meta property="og:image" content="{{ site_url }}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Formula Insights: every Formula 1 season since 1950">
+<meta name="twitter:card" content="summary_large_image">
+{% else %}
+<meta name="twitter:card" content="summary">
+{% endif %}
 <style>
 *{box-sizing:border-box}
-:root{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d}
+:root{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 a{color:inherit;text-decoration:none;transition:color .15s,background-color .15s}
-a:hover{color:#fff}
+a:hover{color:var(--text-strong)}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .skip{position:absolute;left:8px;top:-48px;z-index:10;background:var(--accent);color:#000;padding:8px 12px;border-radius:6px;font-weight:600}
 .skip:focus{top:8px;color:#000}
@@ -17,7 +37,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 nav{background:var(--surface);border-right:1px solid var(--border);height:100vh;position:sticky;top:0;overflow:auto;padding-bottom:16px}
 nav .brand{display:block;padding:16px;font-weight:700;letter-spacing:.5px;color:var(--accent)}
 nav a.item,nav span.item{display:flex;gap:8px;padding:6px 16px;color:var(--text-2)}
-nav a.item:hover,nav a.on{background:var(--surface-2);color:#fff}
+nav a.item:hover,nav a.on{background:var(--surface-2);color:var(--text-strong)}
 nav small{color:var(--text-3);width:22px;flex:none}
 nav .section{padding:12px 16px 4px;color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 main{padding:24px 32px;max-width:1100px;width:100%}
@@ -28,10 +48,10 @@ h1{margin:0 0 16px;text-wrap:balance}
 .intro p{color:var(--text-2);max-width:640px;font-size:15px}
 .intro a,.more{color:var(--accent)}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.label{color:#889;font-size:12px;text-transform:uppercase;margin-bottom:8px}
+.label{color:var(--text-3);font-size:12px;text-transform:uppercase;margin-bottom:8px}
 table{width:100%;border-collapse:collapse}
 td,th{padding:6px 8px;border-bottom:1px solid var(--surface-2);text-align:left}
-th{color:#889;font-weight:500;font-size:12px}
+th{color:var(--text-3);font-weight:500;font-size:12px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .driver,.constructor{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
 .constructor .stripe{margin-right:0;flex:none}
@@ -52,15 +72,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .big{font-size:22px;font-weight:700;margin:4px 0}
 .stripe{display:inline-block;width:4px;height:14px;margin-right:8px;vertical-align:middle}
 .calendar,.race-podium + .card{margin-top:16px}
-td a{color:#fff}
+td a{color:var(--text-strong)}
 td a:hover{color:var(--accent);text-decoration:underline}
 .seasons .year{font-weight:800}
 .seasons .year a{color:var(--accent)}
-.flag{width:20px;height:15px;border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px #0006;flex:none}
+.flag{width:20px;height:15px;border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px var(--shadow);flex:none}
 .race-title{display:flex;gap:12px;align-items:center}
 .race-title .flag{width:32px;height:24px}
-.leader{font-size:11px;color:var(--accent);border:1px solid #ff4d4d55;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:600;text-transform:uppercase}
-.team{color:#889}
+.leader{font-size:11px;color:var(--accent);border:1px solid var(--accent-soft);border-radius:4px;padding:0 4px;margin-left:6px;font-weight:600;text-transform:uppercase}
+.team{color:var(--text-3)}
 footer{color:var(--text-3);font-size:12px;margin-top:32px}
 footer a{text-decoration:underline}
 @media (max-width:760px){
@@ -79,9 +99,9 @@ main{padding:16px}
 .champions{grid-template-columns:1fr}
 nav .races{display:none}
 .card{overflow-x:auto}
-.card:has(table){background:linear-gradient(to left,var(--surface) 30%,#0000) right/24px 100% no-repeat local,linear-gradient(to left,#0006,#0000) right/12px 100% no-repeat scroll,var(--surface)}
+.card:has(table){background:linear-gradient(to left,var(--surface) 30%,#0000) right/24px 100% no-repeat local,linear-gradient(to left,var(--shadow),#0000) right/12px 100% no-repeat scroll,var(--surface)}
 td,th{padding:6px 4px}
-#drivers .team-col,#results .status-col{display:none}
+#drivers .team-col,#results .status-col,.calendar .circuit-col{display:none}
 .constructor{white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

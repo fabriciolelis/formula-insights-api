@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# Served by the host for any missing path, at any depth: `root` is the site's
+   path, not a relative one (web/render.py). #}
+{% block title %}Page not found · Formula Insights{% endblock %}
+{% block content %}
+<section class="card intro">
+  <h1>Page not found</h1>
+  <p>There is no page at this address. It may be a season or a race that has
+  not been published yet.</p>
+  <p><a href="{{ root }}">Home →</a> &nbsp; <a href="{{ root }}seasons/">All seasons →</a></p>
+</section>
+{% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "helmet.html" import driver, podium, flag with context %}
 {% block title %}{{ year }} {{ race.name }} · Formula Insights{% endblock %}
+{% block description %}Podium and full classification of the {{ year }} {{ race.name }} at {{ race.circuit.name }}.{% endblock %}
 {% block content %}
 <h1 class="race-title">{{ flag(race.circuit.country | country_flag, race.circuit.country) }}{{ race.name }}</h1>
 <p class="team">{{ year }} · Round {{ race.round }} · {{ race.date }} · {{ race.circuit.name }}</p>
