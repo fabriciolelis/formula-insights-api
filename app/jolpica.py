@@ -121,22 +121,35 @@ class JolpicaClient:
                 stored_race["Results"].extend(race["Results"])
         return [races_by_round[round_number] for round_number in sorted(races_by_round, key=int)]
 
-    def driver_standings(self, season: int) -> dict:
-        """Return the official driver standings after the latest round.
+    def driver_standings(self, season: int, round_number: int | None = None) -> dict:
+        """Return the official driver standings after the latest round, or after one round.
 
         Args:
             season: Championship year.
+            round_number: The round to read; the latest round when None.
 
         Returns:
             `{"round": int | None, "standings": [...]}`; the list is empty and
-            the round is None when Jolpica has no standings for the season.
+            the round is None when Jolpica has no standings for the season or
+            the round.
 
         Raises:
-            UpstreamDataError: If pages are missing, totals change, or the round
-                changes during pagination.
+            UpstreamDataError: If pages are missing, totals change, the round
+                changes during pagination, or the standings are for another
+                round than the one asked for.
             httpx.HTTPError: If a request fails.
         """
-        return self._paginate_standings(f"{season}/driverStandings.json", "DriverStandings")
+        if round_number is None:
+            return self._paginate_standings(f"{season}/driverStandings.json", "DriverStandings")
+        table = self._paginate_standings(
+            f"{season}/{round_number}/driverStandings.json", "DriverStandings"
+        )
+        if table["round"] not in (None, round_number):
+            raise UpstreamDataError(
+                f"Jolpica returned standings for round {table['round']} "
+                f"when round {round_number} was asked"
+            )
+        return table
 
     def constructor_standings(self, season: int) -> dict:
         """Return the official constructor standings after the latest round.

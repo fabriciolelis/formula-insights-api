@@ -148,6 +148,33 @@ def test_driver_standings_reject_a_round_change_during_pagination():
         client.driver_standings(2024)
 
 
+class RoundStandingsClient(JolpicaClient):
+    def __init__(self, page: dict) -> None:
+        super().__init__(base_url="https://example.test")
+        self.page = page
+        self.paths: list[str] = []
+
+    def _get(self, path: str, params: dict[str, int]) -> dict:
+        self.paths.append(path)
+        return deepcopy(self.page)
+
+
+def test_driver_standings_of_one_round_read_that_rounds_path():
+    client = RoundStandingsClient(standings_page(2, "5", [{"position": "1"}, {"position": "2"}]))
+
+    table = client.driver_standings(2024, 5)
+
+    assert client.paths == ["2024/5/driverStandings.json"]
+    assert table == {"round": 5, "standings": [{"position": "1"}, {"position": "2"}]}
+
+
+def test_driver_standings_of_one_round_reject_another_round():
+    client = RoundStandingsClient(standings_page(1, "6", [{"position": "1"}]))
+
+    with pytest.raises(UpstreamDataError, match="round 6 when round 5 was asked"):
+        client.driver_standings(2024, 5)
+
+
 
 def races_page(total: int, start: int, count: int) -> dict:
     races = [
