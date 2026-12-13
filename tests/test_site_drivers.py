@@ -1,7 +1,9 @@
 """Driver pages and the season chart of the public site."""
 
+import re
 from itertools import pairwise
 
+from tests import test_site
 from web.careers import driver_careers
 from web.chart import LABEL_GAP, SERIES_COLOURS, season_chart
 
@@ -163,3 +165,71 @@ def test_end_labels_at_the_bottom_stay_inside_the_plot():
 
     assert all(b - a >= LABEL_GAP - 1e-9 for a, b in pairwise(tops))
     assert 0 <= tops[0] and tops[-1] <= 100
+
+
+# The rendered site, from the recorded 2024 season.
+
+site = test_site.site  # the 2024 site fixture, shared with tests/test_site.py
+page = test_site.page
+
+
+def cells(html: str, table_id: str) -> list[list[str]]:
+    table = re.search(rf'<table id="{table_id}">(.*?)</table>', html, re.DOTALL).group(1)
+    return [[re.sub(r"<[^>]+>", " ", cell).split() for cell in re.findall(r"<td[^>]*>(.*?)</td>", row)]
+            for row in re.findall(r"<tr>(.*?)</tr>", table, re.DOTALL) if "<td" in row]
+
+
+def test_every_driver_with_a_result_has_a_page(site):
+    pages = {path.parent.name for path in (site / "drivers").glob("*/index.html")}
+
+    assert len(pages) == 24
+    assert {"max_verstappen", "bearman", "colapinto", "doohan"} <= pages
+
+
+def test_a_driver_page_shows_the_career_season_by_season(site):
+    html = page(site, "drivers/max_verstappen")
+
+    assert "<title>Max Verstappen · Formula Insights</title>" in html
+    [season] = cells(html, "career")
+    assert season == [["2024"], ["Red", "Bull"], ["24"], ["9"], ["14"], ["437"], ["1"]]
+    assert '<div class="label">Titles</div><div class="big">1</div>' in html
+
+
+def test_a_driver_who_changed_team_lists_both_teams(site):
+    [season] = cells(page(site, "drivers/bearman"), "career")
+
+    assert season[1] == ["Ferrari", "Haas", "F1", "Team"]
+
+
+def test_driver_names_link_to_their_pages(site):
+    assert 'href="../../drivers/max_verstappen/">Max Verstappen</a>' in page(site, "seasons/2024")
+    assert 'class="surname" href="../../../../drivers/max_verstappen/"' in page(
+        site, "seasons/2024/races/1"
+    )
+
+
+def test_the_drivers_page_lists_everyone_by_surname_ignoring_accents(site):
+    names = re.findall(r'drivers/[a-z_]+/">([^<]+)</a>', page(site, "drivers"))
+
+    assert names[:3] == ["Alexander Albon", "Fernando Alonso", "Oliver Bearman"]
+    assert names.index("Lewis Hamilton") < names.index("Nico Hülkenberg") < names.index(
+        "Liam Lawson"
+    )
+    assert names.index("Sergio Pérez") < names.index("Oscar Piastri")
+
+
+def test_the_drivers_page_is_in_the_navigation(site):
+    assert 'aria-current="page" href="../../drivers/"><small aria-hidden="true">◉</small>Drivers' in (
+        page(site, "drivers/max_verstappen")
+    )
+    assert 'href="./drivers/"><small aria-hidden="true">◉</small>Drivers' in page(site, "")
+
+
+def test_the_season_page_has_the_points_chart_and_its_table(site):
+    html = page(site, "seasons/2024")
+
+    assert '<b>VER</b>Max Verstappen' in html
+    assert len(re.findall(r'<path d="M[\d,. L]*" stroke="#', html)) == 5
+    rows = re.findall(r'<tr><td>(\d+)</td><td class="race-col">', html)
+    assert rows == [str(r) for r in range(1, 25)]
+    assert 'title="Verstappen · round 1, Bahrain Grand Prix: 26 pts"' in html

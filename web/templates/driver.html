@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "helmet.html" import helmet, flag with context %}
+{% set name = career.given_name ~ " " ~ career.family_name %}
+{% block title %}{{ name }} · Formula Insights{% endblock %}
+{% block description %}{{ name }}'s Formula 1 career from {{ career.first }} to {{ career.last }}: {{ career.starts }} starts, {{ career.wins }} wins and {{ career.podiums }} podiums.{% endblock %}
+{% block content %}
+<h1 class="title">{{ helmet(career.last_team, 34) }}{{ flag(career.nationality | nationality_flag, career.nationality) }}<span>{{ name }}</span></h1>
+<p class="team">{% if career.nationality %}{{ career.nationality }} · {% endif %}{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</p>
+<section class="stats">
+  <div class="card"><div class="label">Starts</div><div class="big">{{ career.starts }}</div></div>
+  <div class="card"><div class="label">Wins</div><div class="big">{{ career.wins }}</div></div>
+  <div class="card"><div class="label">Podiums</div><div class="big">{{ career.podiums }}</div></div>
+  <div class="card"><div class="label">Titles</div><div class="big">{{ career.titles }}</div></div>
+</section>
+<section class="card">
+  <div class="label">Season by season</div>
+  <table id="career">
+    <thead><tr><th>Season</th><th>Team</th><th class="n">Starts</th><th class="n">Wins</th><th class="n podiums-col">Podiums</th><th class="n">Pts</th><th class="n">Pos</th></tr></thead>
+{% for season in career.seasons %}
+    <tr><td><a href="{{ root }}seasons/{{ season.year }}/">{{ season.year }}</a></td><td>{% for team in season.teams %}<span class="constructor"><span class="stripe" style="background:{{ team.id | team_colour }}"></span>{{ team.name }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="n">{{ season.starts }}</td><td class="n">{{ season.wins }}</td><td class="n podiums-col">{{ season.podiums }}</td><td class="n">{{ "%g" | format(season.points) if season.points is not none else "–" }}</td><td class="n">{{ season.position_text or "–" }}{% if season.position_text and not season.finished %}<div class="team">after round {{ season.round }}</div>{% endif %}</td></tr>
+{% endfor %}
+  </table>
+</section>
+{% endblock %}

@@ -9,7 +9,7 @@
 {%- endmacro %}
 
 {% macro driver(person, constructor_id, size=22) -%}
-<span class="driver">{{ helmet(constructor_id, size) }}{{ flag(person.nationality | nationality_flag, person.nationality) }}{{ person.given_name }} {{ person.family_name }}</span>
+<span class="driver">{{ helmet(constructor_id, size) }}{{ flag(person.nationality | nationality_flag, person.nationality) }}<a href="{{ root }}drivers/{{ person.id }}/">{{ person.given_name }} {{ person.family_name }}</a></span>
 {%- endmacro %}
 
 {# The colour of a driver's standings row: their last team of the season (#45). #}
@@ -32,7 +32,7 @@
     <div class="pos">P{{ place + 1 }}</div>
     {{ helmet(result.constructor.id, 34) }}
     <div class="given">{{ result.driver.given_name }}</div>
-    <div class="surname" title="{{ result.driver.given_name }} {{ result.driver.family_name }}">{{ flag(result.driver.nationality | nationality_flag, result.driver.nationality) }}{{ result.driver.family_name | upper }}</div>
+    <a class="surname" href="{{ root }}drivers/{{ result.driver.id }}/" title="{{ result.driver.given_name }} {{ result.driver.family_name }}">{{ flag(result.driver.nationality | nationality_flag, result.driver.nationality) }}{{ result.driver.family_name | upper }}</a>
     <div class="team">{{ result.constructor.name }}</div>
   </li>
 {% endfor %}

@@ -8,6 +8,7 @@ site's public URL is known, its links start from that URL's path.
 """
 
 import shutil
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -15,6 +16,8 @@ from urllib.parse import urlsplit
 import httpx
 from jinja2 import Environment, PackageLoader, select_autoescape
 
+from web.careers import driver_careers
+from web.chart import season_chart
 from web.colours import team_colour
 from web.flags import country_flag, nationality_flag, undecided_labels
 
@@ -112,9 +115,12 @@ def render_site(
         active="seasons", **common,
     )
     for year, season_races in races.items():
+        rounds = _get(client, f"/seasons/{year}/standings/drivers/rounds")
+        chart = season_chart(rounds, standings[year]["drivers"], season_races)
         _write(
             out, f"seasons/{year}", "season.html",
-            year=year, races=season_races, active="season", **standings[year], **common,
+            year=year, races=season_races, chart=chart, active="season",
+            **standings[year], **common,
         )
         for race in season_races:
             _write(
@@ -122,11 +128,30 @@ def render_site(
                 year=year, races=season_races, race=race, active="race",
                 results=results[(year, race["round"])], **common,
             )
+    careers = driver_careers(results, standings)
+    _write(
+        out, "drivers", "drivers.html",
+        drivers=sorted(careers.values(), key=_surname_order), active="drivers", **common,
+    )
+    for career in careers.values():
+        _write(out, f"drivers/{career['id']}", "driver.html", career=career, active="drivers",
+               **common)
     return undecided_labels(
         {result["driver"]["nationality"] for race_results in results.values()
          for result in race_results},
         {race["circuit"]["country"] for season_races in races.values() for race in season_races},
     )
+
+
+def _surname_order(career: dict) -> tuple[str, str]:
+    """Sort by surname, then given name, ignoring accents and case (Hülkenberg after Hamilton)."""
+    return (_plain(career["family_name"]), _plain(career["given_name"]))
+
+
+def _plain(text: str) -> str:
+    return "".join(
+        char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char)
+    ).casefold()
 
 
 def _lagging_round(rows: list[dict], results_round: int | None) -> int | None:

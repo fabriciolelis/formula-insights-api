@@ -40,7 +40,10 @@ except ImportError:  # pragma: no cover - depends on the extras installed
 pytestmark = pytest.mark.browser
 
 DATA_DATE = datetime.fromisoformat("2026-11-28T07:12:00+00:00")
-PAGES = ["", "seasons/", "seasons/2024/", "seasons/2024/races/1/", "about/", "404.html"]
+PAGES = [
+    "", "seasons/", "seasons/2024/", "seasons/2024/races/1/", "about/", "404.html",
+    "drivers/", "drivers/max_verstappen/", "drivers/bearman/",
+]
 PODIUM_PAGES = ["", "seasons/2024/races/1/"]
 WIDTHS = {"phone-320": 320, "phone-375": 375, "desktop": 1280}
 
