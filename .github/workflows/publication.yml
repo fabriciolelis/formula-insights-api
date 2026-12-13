@@ -97,6 +97,9 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.image }}
           DUMP: ${{ steps.dump.outputs.file }}
+          # The renderer reads it for canonical URLs, the Open Graph image and the
+          # 404 page (web/__main__.py); a renderer that predates it ignores it.
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           docker pull --quiet "$IMAGE"
           scripts/publish-site.sh "$IMAGE" release site "$DUMP" | tee render.log

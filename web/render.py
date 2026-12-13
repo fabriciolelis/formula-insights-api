@@ -3,11 +3,14 @@
 The renderer is a client of the API's HTTP endpoints only; it never reads the
 database (ADR-010). Every page is a directory with an `index.html`, and every
 internal link is relative, so the site works under any path on GitHub Pages.
+The one exception is `404.html`, which the host serves at any depth: when the
+site's public URL is known, its links start from that URL's path.
 """
 
 import shutil
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from jinja2 import Environment, PackageLoader, select_autoescape
@@ -31,7 +34,12 @@ STATIC = Path(__file__).parent / "static"
 
 
 def render_site(
-    client: httpx.Client, out: Path, *, data_date: datetime, current_year: int
+    client: httpx.Client,
+    out: Path,
+    *,
+    data_date: datetime,
+    current_year: int,
+    site_url: str | None = None,
 ) -> list[str]:
     """Write every page of the public site under `out`.
 
@@ -42,6 +50,11 @@ def render_site(
         current_year: The last season to look for; seasons from 1950 up to it
             that have no races are left out. A season is finished when its last
             round has results; until then its standings show leaders.
+        site_url: The site's public URL, ending in "/", such as
+            "https://fabriciolelis.github.io/formula-insights-api/". With it,
+            pages get a canonical URL and an Open Graph image, and the 404
+            page links from its path; without it they have neither and the
+            404 page links from "/".
 
     Returns:
         The nationalities and countries in the data that have no flag decision
@@ -58,8 +71,10 @@ def render_site(
     seasons = list(races)
     if not seasons:
         raise ValueError(f"no season from {FIRST_SEASON} to {current_year} has races")
-    common = {"data_date": data_date}
-    shutil.copytree(STATIC / "flags", out / "flags", dirs_exist_ok=True)
+    if site_url is not None and not site_url.endswith("/"):
+        raise ValueError(f"the site URL must end in '/': {site_url}")
+    common = {"data_date": data_date, "site_url": site_url}
+    shutil.copytree(STATIC, out, dirs_exist_ok=True)
     results = {
         (year, race["round"]): _get(client, f"/seasons/{year}/races/{race['round']}/results")
         for year, season_races in races.items()
@@ -69,6 +84,13 @@ def render_site(
     top_five = _get(client, f"/seasons/{latest['race']['season']}/standings/drivers")[:5]
     _write(out, "", "home.html", latest=latest, top_five=top_five, active="home", **common)
     _write(out, "about", "about.html", active="about", **common)
+    not_found = out / "404.html"
+    not_found.write_text(
+        env.get_template("404.html").render(
+            root=urlsplit(site_url).path if site_url else "/", page_path=None, **common
+        ),
+        encoding="utf-8",
+    )
     standings = {}
     for year, season_races in races.items():
         drivers = _get(client, f"/seasons/{year}/standings/drivers")
@@ -145,5 +167,7 @@ def _write(out: Path, path: str, template: str, **context) -> None:
     target = out / path / "index.html"
     target.parent.mkdir(parents=True, exist_ok=True)
     depth = len(Path(path).parts)
-    html = env.get_template(template).render(root="../" * depth or "./", **context)
+    html = env.get_template(template).render(
+        root="../" * depth or "./", page_path=f"{path}/" if path else "", **context
+    )
     target.write_text(html, encoding="utf-8")

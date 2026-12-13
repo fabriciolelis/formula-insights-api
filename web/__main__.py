@@ -1,6 +1,7 @@
 """Render the public site: `python -m web --api-url URL --out DIR --data-date ISO-8601`."""
 
 import argparse
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +17,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         argv: Arguments without the program name; defaults to `sys.argv[1:]`.
 
     Returns:
-        The API base URL, the output directory and the date of the data.
+        The API base URL, the output directory, the date of the data and the
+        site's public URL, if known.
     """
     parser = argparse.ArgumentParser(description="Render the public site from the API.")
     parser.add_argument("--api-url", required=True, help="base URL of the Formula Insights API")
@@ -26,6 +28,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         required=True,
         type=datetime.fromisoformat,
         help="when the data was taken, in ISO 8601 with a time zone, e.g. 2026-11-28T07:12:00Z",
+    )
+    parser.add_argument(
+        "--site-url",
+        default=os.environ.get("SITE_URL") or None,
+        help="the site's public URL ending in '/'; default: the SITE_URL environment variable",
     )
     return parser.parse_args(argv)
 
@@ -47,7 +54,8 @@ def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> N
         client = httpx.Client(base_url=args.api_url, timeout=30)
     try:
         for label in render_site(
-            client, args.out, data_date=args.data_date, current_year=args.data_date.year
+            client, args.out, data_date=args.data_date, current_year=args.data_date.year,
+            site_url=args.site_url,
         ):
             print(f"::warning title=No flag decision::{label}")
     finally:

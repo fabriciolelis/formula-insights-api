@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "helmet.html" import driver, last_team, flag, last_team_name with context %}
 {% block title %}{{ year }} season · Formula Insights{% endblock %}
+{% block description %}The {{ year }} Formula 1 season: drivers' and constructors' standings and the calendar.{% endblock %}
 {% block content %}
 <h1>{{ year }} season</h1>
 {% if drivers %}
@@ -60,9 +61,9 @@
 <section class="card calendar">
   <div class="label">Calendar</div>
   <table>
-    <thead><tr><th>Round</th><th>Date</th><th>Grand Prix</th><th>Circuit</th></tr></thead>
+    <thead><tr><th>Round</th><th>Date</th><th>Grand Prix</th><th class="circuit-col">Circuit</th></tr></thead>
 {% for race in races %}
-    <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td><span class="driver">{{ flag(race.circuit.country | country_flag, race.circuit.country) }}<a href="races/{{ race.round }}/">{{ race.name }}</a></span></td><td>{{ race.circuit.name }}{% if race.circuit.country %}<div class="team">{{ race.circuit.locality }}, {{ race.circuit.country }}</div>{% endif %}</td></tr>
+    <tr><td>{{ race.round }}</td><td>{{ race.date }}</td><td><span class="driver">{{ flag(race.circuit.country | country_flag, race.circuit.country) }}<a href="races/{{ race.round }}/">{{ race.name }}</a></span></td><td class="circuit-col">{{ race.circuit.name }}{% if race.circuit.country %}<div class="team">{{ race.circuit.locality }}, {{ race.circuit.country }}</div>{% endif %}</td></tr>
 {% endfor %}
   </table>
 </section>

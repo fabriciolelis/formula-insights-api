@@ -12,7 +12,7 @@ from app.importer import Importer
 from app.main import app
 from app.models import ConstructorStanding, Driver, DriverStanding, Race
 from tests.fixtures.jolpica.client import FixtureJolpicaClient
-from web.__main__ import main
+from web.__main__ import main, parse_args
 from web.flags import COUNTRY_FLAGS, NATIONALITY_FLAGS, NO_FLAG
 from web.render import render_site
 
@@ -83,12 +83,19 @@ def all_pages(site: Path) -> list[Path]:
 
 
 def internal_links(html: str) -> list[str]:
-    return [link for link in re.findall(r'href="([^"]*)"', html)
+    """The internal page links: `<a href>` only, so the favicon's `<link>` is left out."""
+    return [link for link in re.findall(r'<a [^>]*href="([^"]*)"', html)
             if not link.startswith(("https://", "#"))]
 
 
+def directory_pages(site: Path) -> list[Path]:
+    """Every page except 404.html, which the host serves at any depth (web/render.py)."""
+    return [path for path in all_pages(site) if path.name != "404.html"]
+
+
 def test_every_page_is_a_directory_index_and_every_internal_link_resolves(site):
-    for path in all_pages(site):
+    assert (site / "404.html").is_file()
+    for path in directory_pages(site):
         assert path.name == "index.html", path
         links = internal_links(path.read_text(encoding="utf-8"))
         assert links, f"{path} links nowhere"
@@ -99,7 +106,7 @@ def test_every_page_is_a_directory_index_and_every_internal_link_resolves(site):
 
 
 def test_every_page_has_the_sidebar_back_home_and_to_the_seasons(site):
-    for path in all_pages(site):
+    for path in directory_pages(site):
         html = path.read_text(encoding="utf-8")
         nav = html[html.index("<nav"):html.index("</nav>")]
         targets = {(path.parent / link).resolve() for link in internal_links(nav)}
@@ -427,3 +434,59 @@ def test_pages_mark_the_current_page_and_name_their_table_columns(site):
         assert current in current_link[:current_link.index("</a>")]
         assert 'href="#main"' in html and '<main id="main">' in html
         assert html.count("<table") == html.count("<thead"), path
+
+
+def test_pages_have_a_description_a_favicon_and_open_graph_tags(site):
+    for path in ("", "seasons", "seasons/2024", "seasons/2024/races/1", "about"):
+        html = page(site, path)
+        assert '<meta name="description" content="' in html, path
+        assert 'rel="icon"' in html and 'favicon.svg"' in html, path
+        assert '<meta property="og:title" content="' in html, path
+        assert '<meta name="twitter:card" content="summary">' in html, path
+        assert "og:image" not in html and 'rel="canonical"' not in html, "no URL, no image"
+    race = page(site, "seasons/2024/races/1")
+    assert '<meta property="og:title" content="2024 Bahrain Grand Prix · Formula Insights">' in race
+    assert "Podium and full classification of the 2024 Bahrain Grand Prix" in race
+    assert (site / "favicon.svg").is_file() and (site / "og.png").is_file()
+    assert (site / "flags" / "gb.svg").is_file()
+
+
+def test_the_site_url_gives_canonical_urls_an_image_and_an_absolute_404(sqlite_engine, tmp_path):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+    url = "https://example.github.io/formula-insights-api/"
+    with TestClient(app) as client:
+        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2025, site_url=url)
+
+    race = page(tmp_path, "seasons/2024/races/1")
+    assert f'<link rel="canonical" href="{url}seasons/2024/races/1/">' in race
+    assert f'<meta property="og:image" content="{url}og.png">' in race
+    assert '<meta name="twitter:card" content="summary_large_image">' in race
+    assert f'<meta property="og:url" content="{url}">' in page(tmp_path, "")
+    not_found = (tmp_path / "404.html").read_text(encoding="utf-8")
+    assert "Page not found" in not_found
+    assert 'href="/formula-insights-api/seasons/"' in not_found
+    assert 'href="/formula-insights-api/favicon.svg"' in not_found
+    assert "canonical" not in not_found, "a 404 has no URL of its own"
+
+
+def test_without_a_site_url_the_404_page_links_from_the_root(site):
+    not_found = (site / "404.html").read_text(encoding="utf-8")
+    assert 'href="/seasons/"' in not_found and 'href="/about/"' in not_found
+
+
+def test_a_site_url_without_a_trailing_slash_is_an_error(sqlite_engine, tmp_path):
+    with database.SessionLocal() as session:
+        Importer(session, FixtureJolpicaClient()).import_season(2024)
+    with TestClient(app) as client, pytest.raises(ValueError, match="end in '/'"):
+        render_site(client, tmp_path, data_date=DATA_DATE, current_year=2025,
+                    site_url="https://example.github.io/formula-insights-api")
+
+
+def test_the_command_line_reads_the_site_url_from_the_environment(monkeypatch):
+    monkeypatch.setenv("SITE_URL", "https://example.github.io/x/")
+    args = parse_args(["--api-url", "u", "--out", "o", "--data-date", "2024-12-09T06:30:00Z"])
+    assert args.site_url == "https://example.github.io/x/"
+    monkeypatch.delenv("SITE_URL")
+    args = parse_args(["--api-url", "u", "--out", "o", "--data-date", "2024-12-09T06:30:00Z"])
+    assert args.site_url is None
