@@ -37,10 +37,12 @@ def test_import_is_idempotent():
     importer = Importer(session, FakeJolpica())
 
     assert importer.import_season(2024).counts == {
-        "races": 1, "results": 1, "driver_standings": 1, "constructor_standings": 1
+        "races": 1, "results": 1, "driver_standings": 1, "constructor_standings": 1,
+        "driver_round_standings": 1,
     }
     assert importer.import_season(2024).counts == {
-        "races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0
+        "races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0,
+        "driver_round_standings": 0,
     }
     assert session.scalar(select(func.count()).select_from(Race)) == 1
     assert session.scalar(select(func.count()).select_from(RaceResult)) == 1

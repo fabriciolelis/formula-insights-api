@@ -158,7 +158,7 @@ line, which is the ingestion signal for alerts and the ingestion SLO
 (platform-docs#10):
 
 ```json
-{"timestamp": "2026-12-06T06:00:41.512Z", "level": "INFO", "logger": "app.cli", "message": "Import summary", "outcome": "partial", "first_season": 2026, "last_season": 2026, "seasons_imported": 1, "counts": {"races": 0, "results": 20, "driver_standings": 0, "constructor_standings": 0}, "partial_seasons": [{"season": 2026, "reason": "driver standings are for round 23, but results go to round 22"}], "rate_limit_retries": 0}
+{"timestamp": "2026-12-06T06:00:41.512Z", "level": "INFO", "logger": "app.cli", "message": "Import summary", "outcome": "partial", "first_season": 2026, "last_season": 2026, "seasons_imported": 1, "counts": {"races": 0, "results": 20, "driver_standings": 0, "constructor_standings": 0, "driver_round_standings": 0}, "partial_seasons": [{"season": 2026, "reason": "driver standings are for round 23, but results go to round 22"}], "rate_limit_retries": 0}
 ```
 
 `outcome` is `success`, `partial` or `failure`. `seasons_imported` counts the

@@ -14,6 +14,7 @@ from app.models import (
     Constructor,
     ConstructorStanding,
     Driver,
+    DriverRoundStanding,
     DriverStanding,
     DriverStandingConstructor,
     Race,
@@ -69,7 +70,13 @@ class Importer:
             standings could not be fetched, came from another round, or were
             empty although standings were already stored; `imported` otherwise.
         """
-        counts = {"races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0}
+        counts = {
+            "races": 0,
+            "results": 0,
+            "driver_standings": 0,
+            "constructor_standings": 0,
+            "driver_round_standings": 0,
+        }
         try:
             races = {int(race["round"]): race for race in self.client.races(season)}
             results = self.client.results(season)
@@ -88,31 +95,118 @@ class Importer:
         # Results are saved even if the standings below cannot be updated.
         self.session.commit()
 
-        latest_round = max((int(item["round"]) for item in results if item["Results"]), default=None)
+        result_rounds = sorted(int(item["round"]) for item in results if item["Results"])
+        latest_round = result_rounds[-1] if result_rounds else None
+        season_reason = self._import_season_standings(season, latest_round, counts)
+        earlier_rounds = [round_number for round_number in result_rounds if round_number != latest_round]
+        rounds_reason = self._import_earlier_rounds(season, earlier_rounds, counts)
+        if reason := season_reason or rounds_reason:
+            return SeasonOutcome("partial", counts, reason)
+        return SeasonOutcome("imported", counts)
+
+    def _import_season_standings(
+        self, season: int, latest_round: int | None, counts: dict[str, int]
+    ) -> str | None:
+        """Replace the stored standings after the latest round, as ADR-006 allows.
+
+        When they are replaced, the driver rows are also stored as that round's
+        standings, so the latest round costs no extra request and picks up
+        penalties given after the race.
+
+        Returns:
+            Why the stored standings were kept, or None when they were replaced.
+        """
         try:
             driver_table = self.client.driver_standings(season)
             constructor_table = self.client.constructor_standings(season)
         except (UpstreamDataError, httpx.HTTPError) as error:
-            return SeasonOutcome("partial", counts, f"standings could not be fetched: {error}")
+            return f"standings could not be fetched: {error}"
 
         tables = ((_DRIVERS, driver_table), (_CONSTRUCTORS, constructor_table))
         for kind, table in tables:
             if table["standings"] and table["round"] != latest_round:
-                return SeasonOutcome(
-                    "partial",
-                    counts,
+                return (
                     f"{kind.name} standings are for round {table['round']}, "
-                    f"but results go to round {latest_round}",
+                    f"but results go to round {latest_round}"
                 )
             if not table["standings"] and self._has_standings(kind.model, season):
-                return SeasonOutcome(
-                    "partial", counts, f"upstream returned no {kind.name} standings; kept the stored ones"
-                )
+                return f"upstream returned no {kind.name} standings; kept the stored ones"
 
         for kind, table in tables:
             counts[f"{kind.name}_standings"] = self._import_standings(season, table, kind)
+        if driver_table["standings"]:
+            counts["driver_round_standings"] += self._import_round_standings(
+                season, driver_table["round"], driver_table["standings"]
+            )
         self.session.commit()
-        return SeasonOutcome("imported", counts)
+        return None
+
+    def _import_earlier_rounds(
+        self, season: int, rounds: list[int], counts: dict[str, int]
+    ) -> str | None:
+        """Fetch the standings of each of these rounds that are not stored yet.
+
+        History is final (ADR-006), so a stored round is never fetched again.
+        Each round is committed on its own, so a run that stops keeps the
+        rounds it fetched and the next run fetches the rest.
+
+        Returns:
+            Why a round could not be stored, or None when every round is stored.
+        """
+        stored = set(
+            self.session.scalars(
+                select(DriverRoundStanding.round).where(DriverRoundStanding.season == season)
+            )
+        )
+        for round_number in rounds:
+            if round_number in stored:
+                continue
+            try:
+                table = self.client.driver_standings(season, round_number)
+            except (UpstreamDataError, httpx.HTTPError) as error:
+                return (
+                    f"driver standings of round {round_number} could not be fetched: "
+                    f"{upstream_reason(error)}"
+                )
+            if not table["standings"]:
+                return f"upstream returned no driver standings for round {round_number}"
+            counts["driver_round_standings"] += self._import_round_standings(
+                season, round_number, table["standings"]
+            )
+            self.session.commit()
+        return None
+
+    def _import_round_standings(self, season: int, round_number: int, standings: list[dict]) -> int:
+        """Upsert one round's driver standings and delete drivers no longer listed.
+
+        Returns:
+            The number of new rows.
+        """
+        created = 0
+        driver_ids = []
+        for payload in standings:
+            driver_id = self._driver(payload["Driver"]).id
+            driver_ids.append(driver_id)
+            row = self.session.scalar(
+                select(DriverRoundStanding).where(
+                    DriverRoundStanding.season == season,
+                    DriverRoundStanding.round == round_number,
+                    DriverRoundStanding.driver_id == driver_id,
+                )
+            )
+            created += int(row is None)
+            row = row or DriverRoundStanding(season=season, round=round_number, driver_id=driver_id)
+            self._apply_standing(row, round_number, payload)
+            self.session.add(row)
+        self.session.flush()
+        self.session.execute(
+            delete(DriverRoundStanding).where(
+                DriverRoundStanding.season == season,
+                DriverRoundStanding.round == round_number,
+                DriverRoundStanding.driver_id.not_in(driver_ids),
+            )
+        )
+        return created
 
     def _has_standings(self, model: type[DriverStanding | ConstructorStanding], season: int) -> bool:
         return bool(self.session.scalar(select(exists().where(model.season == season))))
@@ -182,7 +276,9 @@ class Importer:
 
     @staticmethod
     def _apply_standing(
-        standing: DriverStanding | ConstructorStanding, round_number: int, payload: dict
+        standing: DriverStanding | ConstructorStanding | DriverRoundStanding,
+        round_number: int,
+        payload: dict,
     ) -> None:
         """Copy one standings row; entries without a numeric position (excluded) get None."""
         position = payload.get("position", "")
