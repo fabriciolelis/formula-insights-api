@@ -57,11 +57,13 @@ def test_single_season(jolpica, capsys):
     exit_code(["2024"])
 
     assert [client.seasons for client in jolpica.instances] == [[2024]]
-    [season_line] = [
-        record for record in json_lines(capsys.readouterr().out) if "season" in record
-    ]
+    records = json_lines(capsys.readouterr().out)
+    [season_line] = [record for record in records if "season" in record]
     assert season_line["message"].startswith("Imported season 2024: 1 new races")
+    assert season_line["message"].endswith(", 1 new driver round standings")
     assert season_line["season"] == 2024
+    [run_summary] = [record for record in records if record["message"] == "Import summary"]
+    assert run_summary["counts"]["driver_round_standings"] == 1
 
 
 def test_range_shares_one_client_so_pacing_covers_the_whole_run(jolpica, capsys):

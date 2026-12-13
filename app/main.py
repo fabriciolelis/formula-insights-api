@@ -15,6 +15,7 @@ from app.models import (
     Constructor,
     ConstructorStanding,
     Driver,
+    DriverRoundStanding,
     DriverStanding,
     DriverStandingConstructor,
     Race,
@@ -125,6 +126,41 @@ def driver_standings(year: int, session: Session = Depends(session_dependency)):
             ],
         }
         for standing, driver in rows
+    ]
+
+
+@app.get("/seasons/{year}/standings/drivers/rounds")
+def driver_round_standings(year: int, session: Session = Depends(session_dependency)):
+    """Official driver standings after every round of a season, rounds in order.
+
+    Each round is the table Jolpica published after it, so totals include
+    sprint points, penalties and dropped results. Drivers carry only their id;
+    their names are in the season's standings. A round whose standings are not
+    imported yet is left out.
+    """
+    rows = session.scalars(
+        select(DriverRoundStanding)
+        .where(DriverRoundStanding.season == year)
+        .order_by(
+            DriverRoundStanding.round,
+            DriverRoundStanding.position.is_(None),
+            DriverRoundStanding.position,
+        )
+    )
+    rounds: dict[int, list[dict]] = {}
+    for row in rows:
+        rounds.setdefault(row.round, []).append(
+            {
+                "position": row.position,
+                "position_text": row.position_text,
+                "id": row.driver_id,
+                "points": row.points,
+                "wins": row.wins,
+            }
+        )
+    return [
+        {"round": round_number, "standings": standings}
+        for round_number, standings in rounds.items()
     ]
 
 

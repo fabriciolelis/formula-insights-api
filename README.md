@@ -16,6 +16,7 @@ GET /ready
 GET /metrics
 GET /seasons/{year}/races
 GET /seasons/{year}/standings/drivers
+GET /seasons/{year}/standings/drivers/rounds
 GET /seasons/{year}/standings/constructors
 GET /seasons/{year}/races/{round}/results
 ```
@@ -46,6 +47,16 @@ previous standings are kept. That season is a partial import: the import
 reports its reason, goes on with the next season, and exits with code 3.
 Seasons imported before standings were added return empty standings until
 they are imported again.
+
+`/standings/drivers/rounds` lists the official driver standings after every
+round, rounds in order: `[{"round": 1, "standings": [{"position", "position_text",
+"id", "points", "wins"}]}]`, each round ordered like the season's standings. The
+latest round is stored from the season's standings, at no extra request; each
+earlier round with results is fetched once from Jolpica and never again, since
+history is final (ADR-006). A round that cannot be fetched, or that Jolpica
+returns empty, makes the season a partial import; the rounds already fetched are
+kept and the next import fetches the rest. Seasons imported before migration
+0005 have no rounds until they are imported again.
 
 ## Responsibilities
 
@@ -158,7 +169,7 @@ line, which is the ingestion signal for alerts and the ingestion SLO
 (platform-docs#10):
 
 ```json
-{"timestamp": "2026-12-06T06:00:41.512Z", "level": "INFO", "logger": "app.cli", "message": "Import summary", "outcome": "partial", "first_season": 2026, "last_season": 2026, "seasons_imported": 1, "counts": {"races": 0, "results": 20, "driver_standings": 0, "constructor_standings": 0}, "partial_seasons": [{"season": 2026, "reason": "driver standings are for round 23, but results go to round 22"}], "rate_limit_retries": 0}
+{"timestamp": "2026-12-06T06:00:41.512Z", "level": "INFO", "logger": "app.cli", "message": "Import summary", "outcome": "partial", "first_season": 2026, "last_season": 2026, "seasons_imported": 1, "counts": {"races": 0, "results": 20, "driver_standings": 0, "constructor_standings": 0, "driver_round_standings": 0}, "partial_seasons": [{"season": 2026, "reason": "driver standings are for round 23, but results go to round 22"}], "rate_limit_retries": 0}
 ```
 
 `outcome` is `success`, `partial` or `failure`. `seasons_imported` counts the

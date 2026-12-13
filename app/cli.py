@@ -20,7 +20,9 @@ from app.logs import configure_logging
 
 logger = logging.getLogger(__name__)
 
-ENTITIES = ("races", "results", "driver_standings", "constructor_standings")
+ENTITIES = (
+    "races", "results", "driver_standings", "constructor_standings", "driver_round_standings"
+)
 
 
 def summary(season: int, counts: dict[str, int]) -> str:
@@ -36,7 +38,8 @@ def summary(season: int, counts: dict[str, int]) -> str:
     return (
         f"Imported season {season}: {counts['races']} new races, "
         f"{counts['results']} new results, {counts['driver_standings']} new driver standings, "
-        f"{counts['constructor_standings']} new constructor standings"
+        f"{counts['constructor_standings']} new constructor standings, "
+        f"{counts['driver_round_standings']} new driver round standings"
     )
 
 

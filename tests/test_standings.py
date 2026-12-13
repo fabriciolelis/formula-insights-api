@@ -107,7 +107,8 @@ def test_a_complete_season_is_imported(sqlite_engine):
         outcome = Importer(session, FakeJolpica()).import_season(2024)
     assert outcome == SeasonOutcome(
         "imported",
-        {"races": 1, "results": 1, "driver_standings": 1, "constructor_standings": 1},
+        {"races": 1, "results": 1, "driver_standings": 1, "constructor_standings": 1,
+         "driver_round_standings": 1},
     )
 
 
@@ -129,7 +130,8 @@ def test_standings_from_another_round_make_a_partial_import(sqlite_engine):
         assert outcome.status == "partial"
         assert outcome.reason == "driver standings are for round 2, but results go to round 1"
         assert outcome.counts == {
-            "races": 1, "results": 1, "driver_standings": 0, "constructor_standings": 0
+            "races": 1, "results": 1, "driver_standings": 0, "constructor_standings": 0,
+            "driver_round_standings": 0,
         }
         assert count(session, RaceResult) == 1
         assert count(session, DriverStanding) == 0
@@ -169,7 +171,8 @@ def test_races_or_results_that_cannot_be_fetched_fail_the_season(sqlite_engine, 
         outcome = Importer(session, FailingRacesJolpica(error)).import_season(2024)
         assert outcome == SeasonOutcome(
             "failed",
-            {"races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0},
+            {"races": 0, "results": 0, "driver_standings": 0, "constructor_standings": 0,
+             "driver_round_standings": 0},
             reason,
         )
         assert count(session, Race) == 0

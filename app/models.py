@@ -197,3 +197,36 @@ class ConstructorStanding(Base):
     position_text: Mapped[str] = mapped_column(String(20))
     points: Mapped[float] = mapped_column(Float)
     wins: Mapped[int]
+
+
+class DriverRoundStanding(Base):
+    """Official driver championship standings after one round of a season.
+
+    One set of rows per round, as Jolpica publishes them, so totals include
+    sprint points, penalties, dropped results, and exclusions. The latest
+    round is the same table as `DriverStanding`.
+
+    Attributes:
+        id: Surrogate primary key.
+        season: Championship year.
+        round: The round these standings reflect.
+        driver_id: The driver.
+        position: Championship position, or None for excluded drivers.
+        position_text: Position as published, for example "1" or "E".
+        points: Championship points after this round.
+        wins: Number of race wins after this round.
+    """
+
+    __tablename__ = "driver_round_standings"
+    __table_args__ = (
+        UniqueConstraint("season", "round", "driver_id", name="uq_driver_round_standing"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    season: Mapped[int] = mapped_column(index=True)
+    round: Mapped[int]
+    driver_id: Mapped[str] = mapped_column(ForeignKey("drivers.id"))
+    position: Mapped[int | None] = mapped_column(nullable=True)
+    position_text: Mapped[str] = mapped_column(String(20))
+    points: Mapped[float] = mapped_column(Float)
+    wins: Mapped[int]

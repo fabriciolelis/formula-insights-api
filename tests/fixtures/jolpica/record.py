@@ -26,13 +26,25 @@ class RecordingJolpicaClient(JolpicaClient):
         return payload
 
 
+def record_round_standings(client: JolpicaClient, season: int, results: list[dict]) -> None:
+    """Record the driver standings of every round with results but the latest.
+
+    The importer reads the latest round from the season's standings, so only
+    the earlier rounds are requested one by one.
+    """
+    rounds = sorted(int(race["round"]) for race in results if race["Results"])
+    for round_number in rounds[:-1]:
+        client.driver_standings(season, round_number)
+
+
 def main() -> None:
     season = int(sys.argv[1])
     client = RecordingJolpicaClient()
     client.races(season)
-    client.results(season)
+    results = client.results(season)
     client.driver_standings(season)
     client.constructor_standings(season)
+    record_round_standings(client, season, results)
 
 
 if __name__ == "__main__":
