@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T18:53:29+00:00",
+  "title": "Design System: Formula Insights",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#0f1115",
+        "tonalRamp": [
+          "#23252a",
+          "#373f4d",
+          "#4f596e",
+          "#66748f",
+          "#8591a8",
+          "#a6aebf",
+          "#c9cfd9",
+          "#f1f2f3"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#171a21",
+        "tonalRamp": [
+          "#22252a",
+          "#363e4e",
+          "#4e586f",
+          "#657290",
+          "#848fa9",
+          "#a5adc0",
+          "#c9ced9",
+          "#f1f2f4"
+        ]
+      },
+      "sheet-raised": {
+        "role": "neutral",
+        "displayName": "Sheet Raised",
+        "canonical": "#232835",
+        "tonalRamp": [
+          "#22242b",
+          "#353c50",
+          "#4b5672",
+          "#616f93",
+          "#818dac",
+          "#a3acc2",
+          "#c8cdda",
+          "#f1f2f4"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#262b36",
+        "tonalRamp": [
+          "#23252a",
+          "#373e4e",
+          "#4e586f",
+          "#657290",
+          "#8490a9",
+          "#a5aec0",
+          "#c9ced9",
+          "#f1f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#e6e6e6",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#969696",
+          "#b2b2b2",
+          "#d1d1d1",
+          "#f2f2f2"
+        ]
+      },
+      "ink-strong": {
+        "role": "neutral",
+        "displayName": "Ink Strong",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5e5e5e",
+          "#7a7a7a",
+          "#969696",
+          "#b2b2b2",
+          "#d1d1d1",
+          "#f2f2f2"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#aaaabb",
+        "tonalRamp": [
+          "#242429",
+          "#3b3b4a",
+          "#545469",
+          "#6d6d88",
+          "#8b8ba2",
+          "#aaaabb",
+          "#ccccd6",
+          "#f1f1f3"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Ink Faint",
+        "canonical": "#8a90a0",
+        "tonalRamp": [
+          "#242528",
+          "#3b3f49",
+          "#555a68",
+          "#6e7587",
+          "#8c92a1",
+          "#abafba",
+          "#cccfd6",
+          "#f2f2f3"
+        ]
+      },
+      "pole-red": {
+        "role": "primary",
+        "displayName": "Pole Red",
+        "canonical": "#ff4d4d",
+        "tonalRamp": [
+          "#3b1111",
+          "#850000",
+          "#bd0000",
+          "#f50000",
+          "#ff2e2e",
+          "#ff6666",
+          "#ffa3a3",
+          "#f9ebeb"
+        ]
+      },
+      "pole-red-soft": {
+        "role": "primary",
+        "displayName": "Pole Red Soft",
+        "canonical": "#ff4d4d55"
+      },
+      "shade": {
+        "role": "neutral",
+        "displayName": "Shade",
+        "canonical": "#00000066"
+      },
+      "series-blue": {
+        "role": "data",
+        "displayName": "Series Blue",
+        "canonical": "#338ced",
+        "tonalRamp": [
+          "#152538",
+          "#0b407a",
+          "#0f5bad",
+          "#1476e1",
+          "#3f93ee",
+          "#72b0f3",
+          "#abcff8",
+          "#ecf2f8"
+        ]
+      },
+      "series-orange": {
+        "role": "data",
+        "displayName": "Series Orange",
+        "canonical": "#e76624",
+        "tonalRamp": [
+          "#372115",
+          "#78310d",
+          "#aa4613",
+          "#dd5b18",
+          "#ea7b43",
+          "#f09f75",
+          "#f6c5ac",
+          "#f8f0ed"
+        ]
+      },
+      "series-teal": {
+        "role": "data",
+        "displayName": "Series Teal",
+        "canonical": "#00a888",
+        "tonalRamp": [
+          "#113b33",
+          "#00856b",
+          "#00bd99",
+          "#00f5c6",
+          "#2effd7",
+          "#66ffe2",
+          "#a3ffee",
+          "#ebf9f7"
+        ]
+      },
+      "series-amber": {
+        "role": "data",
+        "displayName": "Series Amber",
+        "canonical": "#d28e05",
+        "tonalRamp": [
+          "#3a2d12",
+          "#825803",
+          "#b87d04",
+          "#efa206",
+          "#fab833",
+          "#fbcb6a",
+          "#fde0a5",
+          "#f9f5ec"
+        ]
+      },
+      "series-pink": {
+        "role": "data",
+        "displayName": "Series Pink",
+        "canonical": "#e24d8b",
+        "tonalRamp": [
+          "#351724",
+          "#72133a",
+          "#a21a53",
+          "#d3226c",
+          "#e24b8a",
+          "#ea7ba9",
+          "#f2b0cc",
+          "#f7edf1"
+        ]
+      },
+      "team-unknown": {
+        "role": "data",
+        "displayName": "Team Unknown",
+        "canonical": "#8a8f98",
+        "tonalRamp": [
+          "#252628",
+          "#3e4147",
+          "#585d64",
+          "#737882",
+          "#90959d",
+          "#aeb1b7",
+          "#ced0d4",
+          "#f2f2f3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home intro heading only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Stats-row headline numbers."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Single facts inside a card, such as champion names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Tables, nav and running text."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Home intro paragraph, 640px measure."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase card labels; table headers at weight 500."
+      },
+      "nav-section": {
+        "displayName": "Nav Section",
+        "purpose": "Sidebar section titles; leader tag at weight 600."
+      }
+    },
+    "shadows": [
+      {
+        "name": "flag-ring",
+        "value": "0 0 0 1px #0006",
+        "purpose": "Hairline edge around flags."
+      },
+      {
+        "name": "chart-dot-ring",
+        "value": "0 0 0 2px var(--surface)",
+        "purpose": "Separates a hovered chart point from the lines."
+      }
+    ],
+    "motion": [
+      {
+        "name": "link-colour",
+        "value": "color .15s, background-color .15s",
+        "purpose": "Link and nav hover; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "760px"
+      }
+    ],
+    "focus": {
+      "value": "2px solid #ff4d4d, offset 2px, 4px radius",
+      "purpose": "Every link on :focus-visible."
+    },
+    "teamColours": {
+      "source": "web/colours.py",
+      "unknown": "#8a8f98"
+    }
+  },
+  "components": [
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The sheet's panel: a label, then a table or facts.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-label\">Drivers' champion</div><div class=\"ds-big\">Max Verstappen</div><div>437 pts · 9 wins</div></section>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;color:var(--text)}.ds-label{color:var(--text-3);font-size:12px;text-transform:uppercase;margin-bottom:8px}.ds-big{font-size:22px;font-weight:700;margin:4px 0}"
+    },
+    {
+      "name": "Intro Card",
+      "kind": "card",
+      "refersTo": "card-intro",
+      "description": "Home page introduction with display heading and lede.",
+      "html": "<section class=\"ds-card ds-intro\"><h1>Every Formula 1 season since 1950</h1><p>Champions, standings, calendars and race results. <a href=\"#\">About this site</a></p></section>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-card{background:var(--surface);border:1px solid var(--border);border-radius:10px}.ds-intro{padding:28px}.ds-intro h1{margin:0 0 16px;font-size:clamp(24px,6vw,32px);color:var(--text);text-wrap:balance}.ds-intro p{color:var(--text-2);max-width:640px;font-size:15px;margin:0}.ds-intro a{color:var(--accent);text-decoration:none}.ds-intro a:hover{color:var(--text-strong)}.ds-intro a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Wordmark and nav items; current page lifted one tone.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-brand\" href=\"#\">FORMULA INSIGHTS</a><a class=\"ds-item\" href=\"#\"><small aria-hidden=\"true\">⌂</small>Home</a><a class=\"ds-item ds-on\" aria-current=\"page\" href=\"#\"><small aria-hidden=\"true\">☰</small>Seasons</a><div class=\"ds-section\">2024 season</div><a class=\"ds-item\" href=\"#\"><small>1</small>Bahrain</a></nav>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-nav{background:var(--surface);border-right:1px solid var(--border);width:240px;padding-bottom:16px}.ds-brand{display:block;padding:16px;font-weight:700;letter-spacing:.5px;color:var(--accent);text-decoration:none}.ds-item{display:flex;gap:8px;padding:6px 16px;color:var(--text-2);text-decoration:none;transition:color .15s,background-color .15s}.ds-item:hover,.ds-on{background:var(--surface-2);color:var(--text-strong)}.ds-item:active{background:var(--border)}.ds-item:focus-visible,.ds-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.ds-item small{color:var(--text-3);width:22px;flex:none}.ds-section{padding:12px 16px 4px;color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:.5px}"
+    },
+    {
+      "name": "Standings Table",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "The core component: tabular figures, hairline row rules, driver marks.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th class=\"ds-n\">Pts</th></tr></thead><tbody><tr><td>1</td><td><span class=\"ds-driver\"><svg class=\"ds-helmet\" width=\"22\" height=\"22\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z\" fill=\"#3671c6\"/><path d=\"M15 14h12v5H15z\" fill=\"#111\" opacity=\".75\"/><path d=\"M6 22h22\" stroke=\"#fff\" stroke-width=\"1.5\" opacity=\".6\"/></svg><a href=\"#\">Max Verstappen</a></span></td><td class=\"ds-team\">Red Bull</td><td class=\"ds-n\">437</td></tr><tr><td>2</td><td><span class=\"ds-driver\"><svg class=\"ds-helmet\" width=\"22\" height=\"22\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z\" fill=\"#ff8000\"/><path d=\"M15 14h12v5H15z\" fill=\"#111\" opacity=\".75\"/><path d=\"M6 22h22\" stroke=\"#fff\" stroke-width=\"1.5\" opacity=\".6\"/></svg><a href=\"#\">Lando Norris</a></span></td><td class=\"ds-team\">McLaren</td><td class=\"ds-n\">374</td></tr></tbody></table>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-table{width:100%;border-collapse:collapse;background:var(--surface)}.ds-table td,.ds-table th{padding:6px 8px;border-bottom:1px solid var(--surface-2);text-align:left}.ds-table th{color:var(--text-3);font-weight:500;font-size:12px}.ds-n{text-align:right!important;font-variant-numeric:tabular-nums}.ds-driver{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}.ds-table a{color:var(--text-strong);text-decoration:none}.ds-table a:hover{color:var(--accent);text-decoration:underline}.ds-table a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.ds-team{color:var(--text-3)}"
+    },
+    {
+      "name": "Constructor Mark",
+      "kind": "chip",
+      "refersTo": "card",
+      "description": "A 4px team-colour stripe before the constructor name.",
+      "html": "<span class=\"ds-constructor\"><span class=\"ds-stripe\" style=\"background:#ff8000\"></span>McLaren</span>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-constructor{display:inline-flex;align-items:center;white-space:nowrap;color:var(--text)}.ds-stripe{display:inline-block;width:4px;height:14px;margin-right:8px;flex:none}"
+    },
+    {
+      "name": "Podium",
+      "kind": "custom",
+      "refersTo": "podium-step",
+      "description": "Signature component: P2, P1, P3 steps, driver first, surname whole on one line.",
+      "html": "<ol class=\"ds-podium\"><li class=\"ds-step ds-first\"><div class=\"ds-pos\">P1</div><svg class=\"ds-helmet\" width=\"34\" height=\"34\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z\" fill=\"#3671c6\"/><path d=\"M15 14h12v5H15z\" fill=\"#111\" opacity=\".75\"/><path d=\"M6 22h22\" stroke=\"#fff\" stroke-width=\"1.5\" opacity=\".6\"/></svg><div class=\"ds-given\">Max</div><a class=\"ds-surname\" href=\"#\">VERSTAPPEN</a><div class=\"ds-team\">Red Bull</div></li><li class=\"ds-step\"><div class=\"ds-pos\">P2</div><svg class=\"ds-helmet\" width=\"34\" height=\"34\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z\" fill=\"#3671c6\"/><path d=\"M15 14h12v5H15z\" fill=\"#111\" opacity=\".75\"/><path d=\"M6 22h22\" stroke=\"#fff\" stroke-width=\"1.5\" opacity=\".6\"/></svg><div class=\"ds-given\">Sergio</div><a class=\"ds-surname\" href=\"#\">PÉREZ</a><div class=\"ds-team\">Red Bull</div></li><li class=\"ds-step\"><div class=\"ds-pos\">P3</div><svg class=\"ds-helmet\" width=\"34\" height=\"34\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M4 20a12 12 0 0 1 24-4v6H14l-2 4H6a2 2 0 0 1-2-2z\" fill=\"#e8002d\"/><path d=\"M15 14h12v5H15z\" fill=\"#111\" opacity=\".75\"/><path d=\"M6 22h22\" stroke=\"#fff\" stroke-width=\"1.5\" opacity=\".6\"/></svg><div class=\"ds-given\">Carlos</div><a class=\"ds-surname\" href=\"#\">SAINZ</a><div class=\"ds-team\">Ferrari</div></li></ol>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;align-items:end;list-style:none;margin:0;padding:16px;background:var(--surface)}.ds-step:nth-child(1){order:2}.ds-step:nth-child(2){order:1}.ds-step:nth-child(3){order:3}.ds-step{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px 8px;text-align:center;min-width:0}.ds-first{border-color:var(--accent);padding:28px 8px}.ds-pos{font-size:28px;font-weight:800;color:var(--accent)}.ds-helmet{display:block;margin:8px auto 4px}.ds-given{color:var(--text-2);font-size:13px}.ds-surname{display:block;color:var(--text);text-decoration:none;font-size:16px;font-weight:800;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-first .ds-surname{font-size:19px}.ds-surname:hover{color:var(--accent)}.ds-surname:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.ds-team{color:var(--text-3)}"
+    },
+    {
+      "name": "Leader Tag",
+      "kind": "chip",
+      "refersTo": "leader-tag",
+      "description": "Marks the leader of a season still in progress.",
+      "html": "<span class=\"ds-constructor\">McLaren</span><span class=\"ds-leader\">Leader</span>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-constructor{color:var(--text)}.ds-leader{font-size:11px;color:var(--accent);border:1px solid var(--accent-soft);border-radius:4px;padding:0 4px;margin-left:6px;font-weight:600;text-transform:uppercase}"
+    },
+    {
+      "name": "Skip Link",
+      "kind": "button",
+      "refersTo": "skip-link",
+      "description": "Only filled control: appears on keyboard focus.",
+      "html": "<a class=\"ds-skip\" href=\"#\">Skip to content</a>",
+      "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-skip{display:inline-block;background:var(--accent);color:#000;padding:8px 12px;border-radius:6px;font-weight:600;text-decoration:none}.ds-skip:hover{background:#ff6b6b}.ds-skip:active{background:#e64545}.ds-skip:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Race Engineer's Sheet",
+    "overview": "The site reads like the sheet a race engineer keeps on the pit wall: numbers first, aligned in columns, set in tabular figures, with nothing on the page that isn't data or a way to reach more data. One dark field, a few flat panels, hairline rules between rows. The ink is quiet grey. Red appears only where the sheet needs your eye: the leader, P1, the brand, and focus.\n\nColour carries information. Team colours appear as thin stripes and helmets, because they are how a reader recognises a team at a glance. They are never used for decoration or for page chrome. Flags sit beside names as small rectangles with a hairline ring. The only illustration is a generic helmet, which is an identifier rather than ornament.\n\nThe sheet rejects two looks. It is not a **generic SaaS dashboard** (gradient heroes, KPI-tile mosaics, glassmorphism, purple-blue gradients), and it is not a **fan blog or news site** (hero photography, article cards, share buttons, ad-shaped layouts). When in doubt, add a row to a table rather than a new panel.",
+    "keyCharacteristics": [
+      "Dark, single-hue neutral field with two tonal steps for surfaces.",
+      "Tables are the primary component; figures right-aligned in tabular numerals.",
+      "One accent, Pole Red, used sparingly and always with meaning.",
+      "Team colour as small marks (4px stripes, helmets), never as fills.",
+      "Flat: depth comes from tone and 1px borders, not shadows.",
+      "System font only; no web fonts, no JavaScript."
+    ],
+    "rules": [
+      {
+        "name": "The One Red Rule",
+        "body": "Pole Red marks the leader, first place, the brand and focus. If a red element on the page answers none of \"who leads?\", \"where am I?\" or \"what is focused?\", it shouldn't be red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stripe Not Fill Rule",
+        "body": "Team colour appears only as a 4px stripe or a 22 to 34px helmet. Never fill a row, card or header with a team colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every column of numbers is right-aligned (`.n`) and set with `font-variant-numeric: tabular-nums`, so digits line up down the sheet.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tone Not Shadow Rule",
+        "body": "To lift something, move it one tonal step or give it a Rule border; never add a `box-shadow` for depth.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put the answer in a table or a single figure before adding any other visual.",
+      "**Do** right-align numbers and set them in tabular numerals.",
+      "**Do** use Pole Red (#ff4d4d) only for the leader, P1, the brand, intro links and focus.",
+      "**Do** show team colour only as a 4px stripe or a helmet.",
+      "**Do** separate surfaces by tone and 1px Rule (#262b36) borders.",
+      "**Do** give every chart a table of the same numbers.",
+      "**Do** hide low-priority table columns below 760px instead of letting the page scroll sideways.",
+      "**Do** keep 44px tap targets in the phone nav."
+    ],
+    "donts": [
+      "**Don't** build generic SaaS dashboard chrome: gradient heroes, KPI-tile mosaics, glassmorphism, purple-blue gradients.",
+      "**Don't** make it look like a fan blog or news site: hero photos, article cards, share buttons, ad-shaped slots.",
+      "**Don't** add drop shadows for depth.",
+      "**Don't** fill rows, cards or headers with team colours, or use team colours as chart series.",
+      "**Don't** add web fonts or JavaScript.",
+      "**Don't** add a second accent colour.",
+      "**Don't** let podium surnames wrap or break."
+    ]
+  }
+}
