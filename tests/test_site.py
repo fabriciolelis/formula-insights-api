@@ -62,18 +62,40 @@ def test_about_page_explains_the_platform_and_links_its_repositories(site):
         assert f'href="https://github.com/fabriciolelis/{repo}"' in about
 
 
-def test_home_introduces_the_project_with_the_latest_podium_and_the_top_five(site):
+def test_home_is_the_latest_season_with_its_latest_race(site):
     home = page(site, "")
-    assert "Formula 1 history, from a platform engineering project" in home
-    assert 'href="./about/"' in home
-    assert "Abu Dhabi Grand Prix" in home
-    podium = [home.index(name) for name in ("NORRIS", "SAINZ", "LECLERC")]
-    assert podium == sorted(podium), "podium reads P1, P2, P3; CSS places P1 in the middle"
-    top = home[home.index("Championship"):]
-    order = [top.index(name) for name in ("Max Verstappen", "Lando Norris", "Charles Leclerc",
-                                          "Oscar Piastri", "Carlos Sainz")]
+    main = home[home.index('<main id="main">'):]
+    assert "<h1>2024 season</h1>" in main
+    assert "Final · Data as of 2026-11-28 07:12 UTC" in main
+    # the project is one line under the heading, not an intro
+    assert 'href="./seasons/">Every Formula 1 season since 1950' in main
+    assert 'href="./about/">How it' in main
+    assert "Kubernetes" not in main
+    # then the season page: champion, latest race, chart, standings, calendar
+    order = [main.index(part) for part in (
+        'class="champions"', "Latest race · Round 24", 'id="chart-title"',
+        'id="drivers"', 'class="card calendar"')]
     assert order == sorted(order)
-    assert "437" in top and "George Russell" not in top
+    latest = section(main, "Latest race", "</section>")
+    assert 'href="./seasons/2024/races/24/">Abu Dhabi Grand Prix</a>' in latest
+    assert "2024-12-08" in latest
+    podium = [latest.index(name) for name in ("NORRIS", "SAINZ", "LECLERC")]
+    assert podium == sorted(podium), "podium reads P1, P2, P3; CSS places P1 in the middle"
+    assert "George Russell" in section(main, 'id="drivers"', "</table>")
+    assert main.count("Grand Prix</a>") == 24 + 1
+
+
+def test_home_and_the_season_page_show_the_same_season(site):
+    def unrooted(html: str) -> str:
+        return re.sub(r'(href|src)="(\./|(\.\./)+)', r'\1="', html)
+
+    home, season = unrooted(page(site, "")), unrooted(page(site, "seasons/2024"))
+    for part in ('class="champions"', 'id="drivers"', 'id="constructors"', 'class="card calendar"'):
+        assert section(home, part, "</section>") == section(season, part, "</section>")
+
+
+def test_a_finished_season_says_final_with_the_data_date(site):
+    assert "Final · Data as of 2026-11-28 07:12 UTC" in page(site, "seasons/2024")
 
 
 def all_pages(site: Path) -> list[Path]:
@@ -159,9 +181,9 @@ def test_before_the_first_race_the_home_shows_the_last_season_with_results(sqlit
         render_site(client, tmp_path, data_date=DATA_DATE, current_year=2025)
 
     home = page(tmp_path, "")
-    assert "Abu Dhabi Grand Prix" in home
-    assert "Lando Norris" in home and "Max Verstappen" in home
-    assert "Australian Grand Prix" not in home
+    assert "<h1>2024 season</h1>" in home and "2025 season" not in home
+    assert "Latest race · Round 24" in home and "Lando Norris" in home
+    assert "2025-03-16" not in home and "seasons/2025/races" not in home
     assert 'href="2025/"' in page(tmp_path, "seasons")
 
 
@@ -193,7 +215,7 @@ def test_a_driver_who_changed_team_wears_the_colour_of_the_last_one(site):
 
 def test_each_race_links_to_its_results_in_finishing_order(site):
     season = page(site, "seasons/2024")
-    assert season.count('href="races/') >= 24
+    assert season.count('href="../../seasons/2024/races/') >= 24
     results = page(site, "seasons/2024/races/1")
     assert "Bahrain Grand Prix" in results
     table = section(results, 'id="results"', "</table>")
@@ -275,6 +297,8 @@ def test_a_season_whose_last_round_has_no_results_shows_its_leaders(sqlite_engin
     assert "Leader" in row and "Max Verstappen" in row
     season = page(out, "seasons/2024")
     assert "Leader" in season and "Drivers' champion" not in season
+    assert "After round 24 of 25 · Data as of" in season
+    assert "Final" not in season
 
 
 def standings_after_round_23(session):
@@ -285,7 +309,7 @@ def standings_after_round_23(session):
 def test_standings_that_lag_the_results_say_which_round_they_reflect(sqlite_engine, tmp_path):
     out = render_2024_with(tmp_path, standings_after_round_23)
 
-    assert "Standings after round 23" in page(out, "seasons/2024")
+    assert "Standings after round 23 of 24 · Data as of" in page(out, "seasons/2024")
 
 
 def test_standings_up_to_date_with_the_results_carry_no_round_note(site):
