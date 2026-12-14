@@ -167,6 +167,33 @@ def test_links_in_running_text_look_like_links(browser, site_url, width):
     assert not problems, "\n".join(problems)
 
 
+@pytest.mark.parametrize("width", WIDTHS.values(), ids=WIDTHS.keys())
+def test_the_season_link_in_the_navigation_names_its_year(browser, site_url, width):
+    """On phones the "2024 season" heading is hidden, so the link itself carries the year."""
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    page.goto(site_url + "seasons/2024/races/1/")
+    visible = page.locator('nav[aria-label="Primary"]').inner_text()
+    page.close()
+    assert "2024" in visible
+
+
+@pytest.mark.parametrize("width", WIDTHS.values(), ids=WIDTHS.keys())
+def test_page_navigation_keeps_its_own_size(browser, site_url, width):
+    """The pager and the A-Z sit in the page flow, not stretched like the sidebar."""
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    problems = []
+    for path, selector in (("seasons/2024/races/12/", "nav.pager"), ("drivers/", "nav.az")):
+        page.goto(site_url + path)
+        box = page.evaluate("""s => {
+            const el = document.querySelector(s), style = getComputedStyle(el);
+            return {position: style.position, height: el.getBoundingClientRect().height}
+        }""", selector)
+        if box["position"] != "static" or box["height"] > 300:
+            problems.append(f"/{path} {selector}: {box}")
+    page.close()
+    assert not problems, "\n".join(problems)
+
+
 @pytest.mark.parametrize("width", [375, 1280], ids=["phone", "desktop"])
 def test_axe_finds_no_wcag_violations(browser, site_url, axe_source, width):
     page = browser.new_page(viewport={"width": width, "height": 900})

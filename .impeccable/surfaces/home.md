@@ -77,4 +77,4 @@ Sequence, top to bottom (as built: the project line sits under the status line, 
 
 ## Known follow-ups
 
-- On phones, the home page's nav shows a "Championship" pill with no year, as on season pages (critique F5).
+- Fixed: on phones the nav pill now reads "<year> Championship", since the "<year> season" heading is hidden there (critique F5).
