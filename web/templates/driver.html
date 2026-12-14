@@ -5,20 +5,34 @@
 {% block description %}{{ name }}'s Formula 1 career from {{ career.first }} to {{ career.last }}: {{ career.starts }} starts, {{ career.wins }} wins and {{ career.podiums }} podiums.{% endblock %}
 {% block content %}
 <h1 class="title">{{ helmet(career.last_team, 34) }}{{ flag(career.nationality | nationality_flag, career.nationality) }}<span>{{ name }}</span></h1>
-<p class="team">{% if career.nationality %}<a href="{{ root }}drivers/nationalities/{{ career.nationality | nationality_slug }}/">{{ career.nationality }}</a> · {% endif %}{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</p>
-<section class="stats">
-  <div class="card"><div class="label">Starts</div><div class="big">{{ career.starts }}</div></div>
-  <div class="card"><div class="label">Wins</div><div class="big">{{ career.wins }}</div></div>
-  <div class="card"><div class="label">Podiums</div><div class="big">{{ career.podiums }}</div></div>
-  <div class="card"><div class="label">Titles</div><div class="big">{{ career.titles }}</div></div>
-</section>
-<section class="card">
-  <div class="label">Season by season</div>
+{% macro count(n, word) %}{{ n }} {{ word }}{% if n != 1 %}s{% endif %}{% endmacro %}
+<p class="team">{% if career.nationality %}<a href="{{ root }}drivers/nationalities/{{ career.nationality | nationality_slug }}/">{{ career.nationality }}</a> · {% endif %}{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}{% if career.titles %} · {{ count(career.titles, "title") }}{% endif %}</p>
+<section class="card" aria-labelledby="career-title">
+  <h2 class="label" id="career-title">Season by season</h2>
   <table id="career">
     <thead><tr><th>Season</th><th>Team</th><th class="n">Starts</th><th class="n">Wins</th><th class="n podiums-col">Podiums</th><th class="n">Pts</th><th class="n">Pos</th></tr></thead>
 {% for season in career.seasons %}
     <tr><td><a href="{{ root }}seasons/{{ season.year }}/">{{ season.year }}</a></td><td>{% for team in season.teams %}<span class="constructor"><span class="stripe" style="background:{{ team.id | team_colour }}"></span>{{ team.name }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="n">{{ season.starts }}</td><td class="n">{{ season.wins }}</td><td class="n podiums-col">{{ season.podiums }}</td><td class="n">{{ "%g" | format(season.points) if season.points is not none else "–" }}</td><td class="n">{{ season.position_text or "–" }}{% if season.position_text and not season.finished %}<div class="team">after round {{ season.round }}</div>{% endif %}</td></tr>
 {% endfor %}
+{% if career.seasons | length > 1 %}
+    <tfoot><tr><th scope="row">Career</th><td></td><td class="n">{{ career.starts }}</td><td class="n">{{ career.wins }}</td><td class="n podiums-col">{{ career.podiums }}</td><td class="n">{{ "%g" | format(career.seasons | rejectattr("points", "none") | sum(attribute="points")) }}</td><td></td></tr></tfoot>
+{% endif %}
   </table>
+</section>
+<section class="card race-log" aria-labelledby="races-title">
+  <h2 class="label" id="races-title">Race by race</h2>
+{% for season in career.seasons | reverse %}
+{% set several_teams = season.teams | length > 1 %}
+  <details id="season-{{ season.year }}"{% if loop.first %} open{% endif %}>
+    <summary><b>{{ season.year }}</b> · {{ season.teams | map(attribute="name") | join(", ") }} · {{ count(season.starts, "start") }} · {{ count(season.wins, "win") }}{% if season.position_text and not season.finished %} · after round {{ season.round }}{% endif %}</summary>
+    <table id="races-{{ season.year }}">
+      <thead><tr><th class="n">Rnd</th><th>Grand Prix</th>{% if several_teams %}<th class="team-col">Team</th>{% endif %}<th class="n">Pos</th><th class="n">Pts</th></tr></thead>
+{% for entry in season.results %}
+{% set race = calendar[season.year][entry.round] %}
+      <tr><td class="n">{{ entry.round }}</td><td><span class="driver">{{ flag(race.circuit.country | country_flag, "") }}<a href="{{ root }}seasons/{{ season.year }}/races/{{ entry.round }}/">{{ race.name }}</a></span></td>{% if several_teams %}<td class="team-col"><span class="constructor"><span class="stripe" style="background:{{ entry.constructor.id | team_colour }}"></span>{{ entry.constructor.name }}</span></td>{% endif %}<td class="n">{{ entry.position_text }}</td><td class="n">{{ "%g" | format(entry.points) }}</td></tr>
+{% endfor %}
+    </table>
+  </details>
+{% endfor %}
 </section>
 {% endblock %}

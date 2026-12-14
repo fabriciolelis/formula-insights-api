@@ -55,6 +55,14 @@ h1{margin:0 0 16px;text-wrap:balance}
 .latest .podium{max-width:600px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .label{color:var(--text-3);font-size:12px;text-transform:uppercase;margin-bottom:8px}
+h2.label{font-weight:400;margin:0 0 8px}
+tfoot th,tfoot td{color:var(--text-strong);font-weight:600;border-bottom:0;border-top:1px solid var(--border)}
+.race-log{margin-top:16px}
+.race-log summary{padding:12px 0;margin:0;font-size:14px;border-top:1px solid var(--surface-2);color:var(--text-2);font-variant-numeric:tabular-nums}
+.race-log details:first-of-type summary{border-top:0}
+.race-log summary b{color:var(--text-strong)}
+.race-log summary:hover{color:var(--text-strong)}
+.race-log details table{margin:0 0 12px}
 table{width:100%;border-collapse:collapse}
 td,th{padding:6px 8px;border-bottom:1px solid var(--surface-2);text-align:left}
 th{color:var(--text-3);font-weight:500;font-size:12px}
@@ -64,8 +72,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .driver a:hover,.step a.surname:hover{color:var(--accent)}
 .title{display:flex;gap:12px;align-items:center}
 .title .helmet,.title .flag{flex:none}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
-.stats .big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
 .chart-card{margin-bottom:16px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:0 0 12px;padding:0;font-size:13px;color:var(--text-2)}
 .legend .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
@@ -151,8 +157,7 @@ main{padding:16px}
 .card{overflow-x:auto}
 .card:has(table){background:linear-gradient(to left,var(--surface) 30%,#0000) right/24px 100% no-repeat local,linear-gradient(to left,var(--shadow),#0000) right/12px 100% no-repeat scroll,var(--surface)}
 td,th{padding:6px 4px}
-#drivers .team-col,#results .status-col,.calendar .circuit-col,.seasons .races-col,#career .podiums-col,.all-drivers .starts-col,.points-table .race-col{display:none}
-.stats{grid-template-columns:repeat(2,1fr)}
+#drivers .team-col,#results .status-col,.calendar .circuit-col,.seasons .races-col,#career .podiums-col,.all-drivers .starts-col,.points-table .race-col,.race-log .team-col{display:none}
 .plot{margin-right:48px}
 .pager{grid-template-columns:1fr 1fr;grid-template-areas:"prev next" "all all";gap:8px}
 .pager .all{text-align:center}
