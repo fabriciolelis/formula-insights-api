@@ -140,7 +140,7 @@ The sheet rejects two looks. It is not a **generic SaaS dashboard** (gradient he
 A near-black blue-grey night field, two lifted grey surfaces, grey ink in three strengths, and one red.
 
 ### Primary
-- **Pole Red** (#ff4d4d): the brand wordmark, P-numbers on the podium, the P1 step's border, season years in the seasons table, links in intro copy ("more" links), the leader tag, hover on driver and result links, and the focus ring. Also the skip link's fill, with night-coloured text.
+- **Pole Red** (#ff4d4d): the brand wordmark, P-numbers on the podium, the P1 step's border, season years in the seasons table, links within running text (paragraphs, list items and card labels), always underlined, the leader tag, hover on driver and result links, and the focus ring. Also the skip link's fill, with night-coloured text.
 - **Pole Red Soft** (#ff4d4d55): only the leader tag's border.
 
 ### Neutral
@@ -243,7 +243,7 @@ The skip link is hidden above the viewport and drops into view on focus: Pole Re
 ### Do:
 - **Do** put the answer in a table or a single figure before adding any other visual.
 - **Do** right-align numbers and set them in tabular numerals.
-- **Do** use Pole Red (#ff4d4d) only for the leader, P1, the brand, intro links and focus.
+- **Do** use Pole Red (#ff4d4d) only for the leader, P1, the brand, links in running text (always underlined) and focus.
 - **Do** show team colour only as a 4px stripe or a helmet.
 - **Do** separate surfaces by tone and 1px Rule (#262b36) borders.
 - **Do** give every chart a table of the same numbers.

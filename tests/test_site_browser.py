@@ -141,6 +141,32 @@ def test_podium_surnames_are_whole_on_one_line(browser, site_url, width):
     page.close()
 
 
+@pytest.mark.parametrize("width", WIDTHS.values(), ids=WIDTHS.keys())
+def test_links_in_running_text_look_like_links(browser, site_url, width):
+    """A link among other words is underlined and coloured apart from them (WCAG 1.4.1).
+
+    Links that stand alone, such as names in tables, the podium or navigation,
+    are left out: nothing around them reads as plain text.
+    """
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    problems = []
+    for path in PAGES:
+        page.goto(site_url + path)
+        problems += [f"/{path}: {link}" for link in page.evaluate("""() =>
+            [...document.querySelectorAll('main a')]
+                .filter(a => a.parentElement.matches('p, li, .label')
+                    && !a.closest('.podium, nav')
+                    && a.parentElement.textContent.trim().length > a.textContent.trim().length)
+                .filter(a => {
+                    const style = getComputedStyle(a);
+                    return !style.textDecorationLine.includes('underline')
+                        || style.color === getComputedStyle(a.parentElement).color;
+                })
+                .map(a => a.textContent.trim())""")]
+    page.close()
+    assert not problems, "\n".join(problems)
+
+
 @pytest.mark.parametrize("width", [375, 1280], ids=["phone", "desktop"])
 def test_axe_finds_no_wcag_violations(browser, site_url, axe_source, width):
     page = browser.new_page(viewport={"width": width, "height": 900})
