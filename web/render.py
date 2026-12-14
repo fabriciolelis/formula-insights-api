@@ -84,8 +84,6 @@ def render_site(
         for race in season_races
     }
     latest = _latest_race(races, results)
-    top_five = _get(client, f"/seasons/{latest['race']['season']}/standings/drivers")[:5]
-    _write(out, "", "home.html", latest=latest, top_five=top_five, active="home", **common)
     _write(out, "about", "about.html", active="about", **common)
     not_found = out / "404.html"
     not_found.write_text(
@@ -102,18 +100,24 @@ def render_site(
             (race["round"] for race in season_races if results[(year, race["round"])]),
             default=None,
         )
+        finished = bool(results[(year, season_races[-1]["round"])])
+        lagging_round = _lagging_round(drivers + constructors, results_round)
         standings[year] = {
             "drivers": drivers,
             "constructors": constructors,
-            "finished": bool(results[(year, season_races[-1]["round"])]),
+            "finished": finished,
             "race_count": len(season_races),
-            "lagging_round": _lagging_round(drivers + constructors, results_round),
+            "lagging_round": lagging_round,
+            "status": _status(
+                finished, results_round, lagging_round, len(season_races), data_date
+            ),
         }
     _write(
         out, "seasons", "seasons.html",
         seasons=[{"year": year, **standings[year]} for year in reversed(seasons)],
         active="seasons", **common,
     )
+    latest_season = latest["race"]["season"]
     for year, season_races in races.items():
         rounds = _get(client, f"/seasons/{year}/standings/drivers/rounds")
         chart = season_chart(rounds, standings[year]["drivers"], season_races)
@@ -122,6 +126,12 @@ def render_site(
             year=year, races=season_races, chart=chart, active="season",
             **standings[year], **common,
         )
+        if year == latest_season:
+            _write(
+                out, "", "home.html",
+                year=year, races=season_races, chart=chart, latest=latest, active="home",
+                **standings[year], **common,
+            )
         for race in season_races:
             _write(
                 out, f"seasons/{year}/races/{race['round']}", "race.html",
@@ -168,6 +178,29 @@ def _lagging_round(rows: list[dict], results_round: int | None) -> int | None:
         return None
     standings_round = min(row["round"] for row in rows)
     return standings_round if standings_round < results_round else None
+
+
+def _status(
+    finished: bool,
+    results_round: int | None,
+    lagging_round: int | None,
+    race_count: int,
+    data_date: datetime,
+) -> str:
+    """The line under a season's heading: how far its standings go, and the data date.
+
+    Standings that lag the results name their own round, even in a finished
+    season; otherwise a finished season is final and one in progress names the
+    latest round with results.
+    """
+    data = f"Data as of {data_date:%Y-%m-%d %H:%M} UTC"
+    if lagging_round:
+        return f"Standings after round {lagging_round} of {race_count} · {data}"
+    if finished:
+        return f"Final · {data}"
+    if results_round:
+        return f"After round {results_round} of {race_count} · {data}"
+    return data
 
 
 def _latest_race(races: dict[int, list[dict]], results: dict[tuple[int, int], list]) -> dict:

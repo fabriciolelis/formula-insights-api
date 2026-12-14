@@ -1,29 +1,11 @@
 {% extends "base.html" %}
-{% from "helmet.html" import driver, last_team, podium with context %}
+{# The latest season's page, with its latest race; the project is one line, and
+   the About page tells the rest (.impeccable/surfaces/home.md). #}
 {% block content %}
-<section class="card intro">
-  <h1>Formula 1 history, from a platform engineering project</h1>
-  <p>Every Formula 1 season since 1950, from Jolpica F1. These pages are static
-  files rebuilt in CI from the same release of the Formula Insights API that runs
-  in the platform's local environment, a Kubernetes cluster where Argo CD deploys
-  the API and its importer from Git and Prometheus monitors them. Each page's
-  footer shows when its data was taken.</p>
-  <p><a href="{{ root }}about/">How it works →</a></p>
-</section>
-<div class="cols">
-  <section class="card">
-    <div class="label">Latest race · <a href="{{ root }}seasons/{{ latest.race.season }}/races/{{ latest.race.round }}/">{{ latest.race.name }}</a></div>
-    {{ podium(latest.results) }}
-  </section>
-  <section class="card">
-    <div class="label">Championship</div>
-    <table>
-      <thead class="sr-only"><tr><th>Pos</th><th>Driver</th><th class="n">Pts</th></tr></thead>
-{% for standing in top_five %}
-      <tr><td>{{ standing.position_text }}</td><td>{{ driver(standing, last_team(standing)) }}</td><td class="n">{{ "%g" | format(standing.points) }}</td></tr>
-{% endfor %}
-    </table>
-    <a class="more" href="{{ root }}seasons/{{ latest.race.season }}/">Full standings →</a>
-  </section>
-</div>
+<h1>{{ year }} season</h1>
+<p class="team">{{ status }}</p>
+<p class="project"><a href="{{ root }}seasons/">Every Formula 1 season since 1950 →</a>
+  · Formula Insights is a platform engineering project ·
+  <a href="{{ root }}about/">How it's built →</a></p>
+{% include "season_body.html" %}
 {% endblock %}
