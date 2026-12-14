@@ -4,7 +4,7 @@ import re
 from itertools import pairwise
 
 from tests import test_site
-from web.careers import driver_careers
+from web.careers import by_nationality, driver_careers, nationality_slug
 from web.chart import LABEL_GAP, SERIES_COLOURS, season_chart
 
 TEAM_A = {"id": "team_a", "name": "Team A"}
@@ -91,6 +91,31 @@ def standings_row(driver_id: str, family_name: str, position: int | None) -> dic
 def round_entry(round_number: int, points: dict[str, float]) -> dict:
     return {"round": round_number,
             "standings": [{"id": driver_id, "points": value} for driver_id, value in points.items()]}
+
+
+def test_nationalities_count_drivers_wins_and_titles_most_drivers_first():
+    cal = {**person("cal", "Cole"), "nationality": "East German"}
+    dee = {**person("dee", "Dean"), "nationality": "East German"}
+    results = {
+        (2019, 1): [result(cal, 1)],
+        (2020, 1): [result(ANN, 1), result(dee, 2)],
+        (2020, 2): [result(BOB, 1)],
+    }
+    standings = {2020: {"drivers": [row(ANN, 1, 25, 1, 2, [TEAM_A])], "finished": True}}
+
+    groups = by_nationality(driver_careers(results, standings))
+
+    assert [(g["name"], g["slug"]) for g in groups] == [("East German", "east-german"), ("Test", "test")]
+    east, test = groups
+    assert [career["id"] for career in east["drivers"]] == ["cal", "dee"], "in order of debut"
+    assert (east["wins"], east["titles"]) == (1, 0)
+    assert (test["wins"], test["titles"]) == (2, 1)
+
+
+def test_a_nationality_slug_is_plain_lower_case_with_hyphens():
+    assert nationality_slug("New Zealander") == "new-zealander"
+    assert nationality_slug("Monegasque") == "monegasque"
+    assert nationality_slug("Liechtensteiner") == "liechtensteiner"
 
 
 def test_the_chart_draws_the_top_five_in_standings_order_with_fixed_colours():
@@ -180,7 +205,7 @@ def cells(html: str, table_id: str) -> list[list[str]]:
 
 
 def test_every_driver_with_a_result_has_a_page(site):
-    pages = {path.parent.name for path in (site / "drivers").glob("*/index.html")}
+    pages = {path.parent.name for path in (site / "drivers").glob("*/index.html")} - {"nationalities"}
 
     assert len(pages) == 24
     assert {"max_verstappen", "bearman", "colapinto", "doohan"} <= pages
@@ -209,7 +234,7 @@ def test_driver_names_link_to_their_pages(site):
 
 
 def test_the_drivers_page_lists_everyone_by_surname_ignoring_accents(site):
-    names = re.findall(r'drivers/[a-z_]+/">([^<]+)</a>', page(site, "drivers"))
+    names = re.findall(r'drivers/(?!nationalities/)[a-z_]+/">([^<]+)</a>', page(site, "drivers"))
 
     assert names[:3] == ["Alexander Albon", "Fernando Alonso", "Oliver Bearman"]
     assert names.index("Lewis Hamilton") < names.index("Nico Hülkenberg") < names.index(
@@ -247,3 +272,32 @@ def test_the_season_page_has_the_points_chart_and_its_table(site):
     rows = re.findall(r'<tr><td>(\d+)</td><td class="race-col">', html)
     assert rows == [str(r) for r in range(1, 25)]
     assert 'title="Verstappen · round 1, Bahrain Grand Prix: 26 pts"' in html
+
+
+def test_the_nationalities_page_lists_most_drivers_first_with_wins_and_titles(site):
+    html = page(site, "drivers/nationalities")
+
+    assert "<title>Drivers by nationality · Formula Insights</title>" in html
+    rows = cells(html, "nationalities")
+    assert rows[0][0] == ["British"] and rows[0][1] == ["4"]
+    dutch = next(cells for cells in rows if cells[0] == ["Dutch"])
+    assert dutch[1:] == [["1"], ["9"], ["1"]]
+    assert 'drivers/nationalities/dutch/">Dutch</a>' in html
+
+
+def test_a_nationality_page_lists_its_drivers_by_debut(site):
+    html = page(site, "drivers/nationalities/british")
+
+    assert "<title>British drivers · Formula Insights</title>" in html
+    assert "British drivers</span></h1>" in html
+    assert "4 drivers · " in html
+    names = re.findall(r'drivers/(?!nationalities/)[a-z_]+/">([^<]+)</a>', html)
+    assert names == ["Oliver Bearman", "Lewis Hamilton", "Lando Norris", "George Russell"], (
+        "one debut season here, so by surname"
+    )
+    assert 'href="../../../drivers/nationalities/">All nationalities</a>' in html
+
+
+def test_the_drivers_page_and_driver_pages_link_to_nationalities(site):
+    assert 'href="../drivers/nationalities/">By nationality' in page(site, "drivers")
+    assert 'href="../../drivers/nationalities/dutch/">Dutch</a>' in page(site, "drivers/max_verstappen")
