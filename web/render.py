@@ -8,8 +8,10 @@ site's public URL is known, its links start from that URL's path.
 """
 
 import shutil
+import string
 import unicodedata
 from datetime import datetime
+from itertools import groupby
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -122,16 +124,19 @@ def render_site(
             year=year, races=season_races, chart=chart, active="season",
             **standings[year], **common,
         )
-        for race in season_races:
+        for index, race in enumerate(season_races):
             _write(
                 out, f"seasons/{year}/races/{race['round']}", "race.html",
                 year=year, races=season_races, race=race, active="race",
+                previous_race=season_races[index - 1] if index else None,
+                next_race=season_races[index + 1] if index + 1 < len(season_races) else None,
                 results=results[(year, race["round"])], **common,
             )
     careers = driver_careers(results, standings)
     _write(
         out, "drivers", "drivers.html",
-        drivers=sorted(careers.values(), key=_surname_order), active="drivers", **common,
+        groups=_by_initial(sorted(careers.values(), key=_surname_order)),
+        letters=string.ascii_uppercase, active="drivers", **common,
     )
     for career in careers.values():
         _write(out, f"drivers/{career['id']}", "driver.html", career=career, active="drivers",
@@ -146,6 +151,14 @@ def render_site(
 def _surname_order(career: dict) -> tuple[str, str]:
     """Sort by surname, then given name, ignoring accents and case (Hülkenberg after Hamilton)."""
     return (_plain(career["family_name"]), _plain(career["given_name"]))
+
+
+def _by_initial(careers: list[dict]) -> list[tuple[str, list[dict]]]:
+    """Group careers already in surname order by the plain initial of the surname (Ü is U)."""
+    return [
+        (initial, list(group))
+        for initial, group in groupby(careers, key=lambda career: _plain(career["family_name"])[:1].upper())
+    ]
 
 
 def _plain(text: str) -> str:

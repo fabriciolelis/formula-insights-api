@@ -218,6 +218,20 @@ def test_the_drivers_page_lists_everyone_by_surname_ignoring_accents(site):
     assert names.index("Sergio Pérez") < names.index("Oscar Piastri")
 
 
+def test_the_drivers_page_jumps_to_each_initial_of_a_surname(site):
+    html = page(site, "drivers")
+    jump = html[html.index('<nav class="az"'):html.index("</nav>", html.index('<nav class="az"'))]
+    assert 'aria-label="Surnames by initial"' in jump
+    linked = re.findall(r'href="#([A-Z])"', jump)
+    initials = re.findall(r'<tbody id="([A-Z])">', html)
+    assert linked == initials == sorted(initials)
+    assert "A" in linked and "H" in linked and "Q" not in linked
+    assert '<span aria-hidden="true">Q</span>' in jump, "a letter without drivers is not a link"
+    h = html[html.index('<tbody id="H">'):html.index("</tbody>", html.index('<tbody id="H">'))]
+    assert "Lewis Hamilton" in h and "Nico Hülkenberg" in h, "accents file under the plain letter"
+    assert 'scope="rowgroup">H' in h and 'href="#az"' in h
+
+
 def test_the_drivers_page_is_in_the_navigation(site):
     assert 'aria-current="page" href="../../drivers/"><small aria-hidden="true">◉</small>Drivers' in (
         page(site, "drivers/max_verstappen")

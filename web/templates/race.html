@@ -21,4 +21,13 @@
 {% else %}
 <p class="team">No results yet.</p>
 {% endif %}
+<nav class="pager" aria-label="Other races of the {{ year }} season">
+{% if previous_race %}
+  <a class="prev" href="../{{ previous_race.round }}/" rel="prev"><small>← Round {{ previous_race.round }}</small>{{ previous_race.name }}</a>
+{% endif %}
+  <a class="all" href="../../">{{ year }} calendar</a>
+{% if next_race %}
+  <a class="next" href="../{{ next_race.round }}/" rel="next"><small>Round {{ next_race.round }} →</small>{{ next_race.name }}</a>
+{% endif %}
+</nav>
 {% endblock %}
