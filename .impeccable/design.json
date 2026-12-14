@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T18:53:29+00:00",
+  "generatedAt": "2026-12-14T21:12:13Z",
   "title": "Design System: Formula Insights",
   "extensions": {
     "colorMeta": {
@@ -321,7 +321,7 @@
       "name": "Intro Card",
       "kind": "card",
       "refersTo": "card-intro",
-      "description": "Home page introduction with display heading and lede.",
+      "description": "The 404 page's opening card: Display heading and an Ink Muted lede.",
       "html": "<section class=\"ds-card ds-intro\"><h1>Every Formula 1 season since 1950</h1><p>Champions, standings, calendars and race results. <a href=\"#\">About this site</a></p></section>",
       "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-card{background:var(--surface);border:1px solid var(--border);border-radius:10px}.ds-intro{padding:28px}.ds-intro h1{margin:0 0 16px;font-size:clamp(24px,6vw,32px);color:var(--text);text-wrap:balance}.ds-intro p{color:var(--text-2);max-width:640px;font-size:15px;margin:0}.ds-intro a{color:var(--accent);text-decoration:none}.ds-intro a:hover{color:var(--text-strong)}.ds-intro a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}"
     },
@@ -372,11 +372,27 @@
       "description": "Only filled control: appears on keyboard focus.",
       "html": "<a class=\"ds-skip\" href=\"#\">Skip to content</a>",
       "css": ":host{--bg:#0f1115;--surface:#171a21;--surface-2:#232835;--border:#262b36;--text:#e6e6e6;--text-strong:#fff;--text-2:#aab;--text-3:#8a90a0;--accent:#ff4d4d;--accent-soft:#ff4d4d55;--shadow:#0006;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif;color:var(--text)}.ds-skip{display:inline-block;background:var(--accent);color:#000;padding:8px 12px;border-radius:6px;font-weight:600;text-decoration:none}.ds-skip:hover{background:#ff6b6b}.ds-skip:active{background:#e64545}.ds-skip:focus-visible{outline:2px solid var(--text-strong);outline-offset:2px}"
+    },
+    {
+      "name": "Pager",
+      "kind": "nav",
+      "refersTo": "pager-link",
+      "description": "End of a race page: previous and next rounds as cards, the season calendar link between them.",
+      "html": "<nav class=\"ds-pager\" aria-label=\"Other races of the 2024 season\"><a class=\"ds-pager-card\" href=\"#\" rel=\"prev\"><small>← Round 11</small>Austrian Grand Prix</a><a class=\"ds-pager-all\" href=\"#\">2024 calendar</a><a class=\"ds-pager-card ds-next\" href=\"#\" rel=\"next\"><small>Round 13 →</small>Hungarian Grand Prix</a></nav>",
+      "css": ".ds-pager{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif} .ds-pager-card{display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center;background:#171a21;border:1px solid #262b36;border-radius:10px;padding:12px 16px;color:#fff;text-decoration:none;transition:background-color .15s} .ds-pager-card small{color:#8a90a0;font-size:12px} .ds-next{text-align:right} .ds-pager-card:hover{background:#232835} .ds-pager-card:focus-visible,.ds-pager-all:focus-visible{outline:2px solid #ff4d4d;outline-offset:2px} .ds-pager-card:active{background:#232835} .ds-pager-all{color:#aaaabb;text-decoration:underline;text-underline-offset:3px;padding:12px 4px} .ds-pager-all:hover{color:#fff}"
+    },
+    {
+      "name": "A–Z Index",
+      "kind": "nav",
+      "refersTo": "az-letter",
+      "description": "Jump row above the drivers table: letters with drivers are tiles, the rest are faint and hidden from screen readers.",
+      "html": "<nav class=\"ds-az\" aria-label=\"Surnames by initial\"><a href=\"#\">A</a><a href=\"#\">B</a><span aria-hidden=\"true\">I</span><a href=\"#\">H</a><span aria-hidden=\"true\">Q</span></nav>",
+      "css": ".ds-az{display:flex;flex-wrap:wrap;gap:4px;font:600 14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif} .ds-az a,.ds-az span{display:grid;place-items:center;min-width:32px;height:32px;border-radius:6px} .ds-az a{background:#171a21;border:1px solid #262b36;color:#fff;text-decoration:none;transition:background-color .15s} .ds-az a:hover,.ds-az a:active{background:#232835} .ds-az a:focus-visible{outline:2px solid #ff4d4d;outline-offset:2px} .ds-az span{color:#8a90a0}"
     }
   ],
   "narrative": {
     "northStar": "The Race Engineer's Sheet",
-    "overview": "The site reads like the sheet a race engineer keeps on the pit wall: numbers first, aligned in columns, set in tabular figures, with nothing on the page that isn't data or a way to reach more data. One dark field, a few flat panels, hairline rules between rows. The ink is quiet grey. Red appears only where the sheet needs your eye: the leader, P1, the brand, and focus.\n\nColour carries information. Team colours appear as thin stripes and helmets, because they are how a reader recognises a team at a glance. They are never used for decoration or for page chrome. Flags sit beside names as small rectangles with a hairline ring. The only illustration is a generic helmet, which is an identifier rather than ornament.\n\nThe sheet rejects two looks. It is not a **generic SaaS dashboard** (gradient heroes, KPI-tile mosaics, glassmorphism, purple-blue gradients), and it is not a **fan blog or news site** (hero photography, article cards, share buttons, ad-shaped layouts). When in doubt, add a row to a table rather than a new panel.",
+    "overview": "The site reads like the sheet a race engineer keeps on the pit wall: numbers first, aligned in columns, set in tabular figures, with nothing on the page that isn't data or a way to reach more data. One dark field, a few flat panels, hairline rules between rows. The ink is quiet grey. Red appears only where the sheet needs your eye: the leader, P1, the brand, a link inside a sentence, and focus.\n\nColour carries information. Team colours appear as thin stripes and helmets, because they are how a reader recognises a team at a glance. They are never used for decoration or for page chrome. Flags sit beside names as small rectangles with a hairline ring. The only illustration is a generic helmet, which is an identifier rather than ornament.\n\nThe sheet rejects two looks. It is not a **generic SaaS dashboard** (gradient heroes, KPI-tile mosaics, glassmorphism, purple-blue gradients), and it is not a **fan blog or news site** (hero photography, article cards, share buttons, ad-shaped layouts). When in doubt, add a row to a table rather than a new panel.",
     "keyCharacteristics": [
       "Dark, single-hue neutral field with two tonal steps for surfaces.",
       "Tables are the primary component; figures right-aligned in tabular numerals.",
@@ -388,7 +404,7 @@
     "rules": [
       {
         "name": "The One Red Rule",
-        "body": "Pole Red marks the leader, first place, the brand and focus. If a red element on the page answers none of \"who leads?\", \"where am I?\" or \"what is focused?\", it shouldn't be red.",
+        "body": "Pole Red marks the leader, first place, the brand, links in running text and focus. If a red element on the page answers none of \"who leads?\", \"where am I?\", \"where does this sentence lead?\" or \"what is focused?\", it shouldn't be red.",
         "section": "colors"
       },
       {
