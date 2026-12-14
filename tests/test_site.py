@@ -224,6 +224,30 @@ def test_each_race_links_to_its_results_in_finishing_order(site):
     assert "Red Bull" in table and "Finished" in table and ">26<" in table
 
 
+def pager(html: str) -> str:
+    return section(html, '<nav class="pager"', "</nav>")
+
+
+def test_a_race_links_to_the_previous_and_next_rounds_after_its_results(site):
+    race = page(site, "seasons/2024/races/12")
+    nav = pager(race)
+    assert race.index('id="results"') < race.index('<nav class="pager"')
+    assert 'aria-label="Other races of the 2024 season"' in nav
+    previous, following = nav.index('rel="prev"'), nav.index('rel="next"')
+    assert previous < following
+    assert 'href="../11/" rel="prev"' in nav and "Austrian Grand Prix" in nav
+    assert 'href="../13/" rel="next"' in nav and "Hungarian Grand Prix" in nav
+    assert "Round 11" in nav and "Round 13" in nav
+
+
+def test_the_first_and_last_races_link_back_to_the_calendar(site):
+    first, last = pager(page(site, "seasons/2024/races/1")), pager(page(site, "seasons/2024/races/24"))
+    assert 'rel="prev"' not in first and 'href="../2/" rel="next"' in first
+    assert 'rel="next"' not in last and 'href="../23/" rel="prev"' in last
+    for nav in (first, last):
+        assert 'href="../../">2024 calendar</a>' in nav
+
+
 def test_the_race_podium_leads_with_the_driver(site):
     results = page(site, "seasons/2024/races/1")
     podium = section(results, 'class="podium"', "</section>")

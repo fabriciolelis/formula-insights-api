@@ -4,11 +4,22 @@
 {% block description %}Every Formula 1 driver with a race result since 1950, with their seasons, starts and wins.{% endblock %}
 {% block content %}
 <h1>Drivers</h1>
+{% set initials = groups | map(attribute=0) | list %}
+<nav class="az" id="az" aria-label="Surnames by initial">
+{% for letter in letters %}
+{% if letter in initials %}<a href="#{{ letter }}">{{ letter }}</a>{% else %}<span aria-hidden="true">{{ letter }}</span>{% endif %}
+{% endfor %}
+</nav>
 <section class="card">
   <table class="all-drivers">
     <thead><tr><th>Driver</th><th>Seasons</th><th class="n starts-col">Starts</th><th class="n">Wins</th></tr></thead>
-{% for career in drivers %}
+{% for initial, careers in groups %}
+    <tbody id="{{ initial }}">
+    <tr class="initial"><th colspan="4" scope="rowgroup">{{ initial }}<a class="to-az" href="#az">A–Z ↑</a></th></tr>
+{% for career in careers %}
     <tr><td>{{ driver(career, career.last_team) }}</td><td>{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</td><td class="n starts-col">{{ career.starts }}</td><td class="n">{{ career.wins }}</td></tr>
+{% endfor %}
+    </tbody>
 {% endfor %}
   </table>
 </section>
