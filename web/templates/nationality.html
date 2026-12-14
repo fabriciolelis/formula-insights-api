@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "helmet.html" import driver, flag with context %}
+{% macro count(n, word) %}{{ n }} {{ word }}{% if n != 1 %}s{% endif %}{% endmacro %}
+{% set heading = nationality.name ~ " drivers" %}
+{% block title %}{{ heading }} · Formula Insights{% endblock %}
+{% block description %}Every {{ nationality.name }} Formula 1 driver with a race result, in order of debut, with their seasons, starts and wins.{% endblock %}
+{% block content %}
+<h1 class="title">{{ flag(nationality.name | nationality_flag, "") }}<span>{{ heading }}</span></h1>
+<p class="team">{{ count(nationality.drivers | length, "driver") }} · {{ count(nationality.wins, "win") }} · {{ count(nationality.titles, "title") }}</p>
+<section class="card">
+  <table class="all-drivers">
+    <thead><tr><th>Driver</th><th>Seasons</th><th class="n starts-col">Starts</th><th class="n">Wins</th></tr></thead>
+{% for career in nationality.drivers %}
+    <tr><td>{{ driver(career, career.last_team) }}</td><td>{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</td><td class="n starts-col">{{ career.starts }}</td><td class="n">{{ career.wins }}</td></tr>
+{% endfor %}
+  </table>
+</section>
+<nav class="pager" aria-label="Drivers by nationality">
+  <a class="all" href="{{ root }}drivers/nationalities/">All nationalities</a>
+</nav>
+{% endblock %}

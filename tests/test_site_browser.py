@@ -43,6 +43,7 @@ DATA_DATE = datetime.fromisoformat("2026-11-28T07:12:00+00:00")
 PAGES = [
     "", "seasons/", "seasons/2024/", "seasons/2024/races/1/", "about/", "404.html",
     "drivers/", "drivers/max_verstappen/", "drivers/bearman/",
+    "drivers/nationalities/", "drivers/nationalities/british/",
 ]
 PODIUM_PAGES = ["", "seasons/2024/races/1/"]
 WIDTHS = {"phone-320": 320, "phone-375": 375, "desktop": 1280}

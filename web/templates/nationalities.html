@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "helmet.html" import flag with context %}
+{% block title %}Drivers by nationality · Formula Insights{% endblock %}
+{% block description %}Formula 1 drivers grouped by nationality, with each nationality's drivers, wins and drivers' titles.{% endblock %}
+{% block content %}
+<h1>Drivers by nationality</h1>
+<p class="team">{{ nationalities | length }} nationalities · {{ nationalities | map(attribute="drivers") | map("length") | sum }} drivers · <a href="{{ root }}drivers/">A–Z by surname</a></p>
+<section class="card">
+  <table id="nationalities">
+    <thead><tr><th>Nationality</th><th class="n">Drivers</th><th class="n">Wins</th><th class="n">Titles</th></tr></thead>
+{% for nationality in nationalities %}
+    <tr><td><span class="driver">{{ flag(nationality.name | nationality_flag, "") }}<a href="{{ root }}drivers/nationalities/{{ nationality.slug }}/">{{ nationality.name }}</a></span></td><td class="n">{{ nationality.drivers | length }}</td><td class="n">{{ nationality.wins }}</td><td class="n">{{ nationality.titles }}</td></tr>
+{% endfor %}
+  </table>
+</section>
+{% endblock %}

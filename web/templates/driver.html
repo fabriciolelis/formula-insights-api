@@ -5,7 +5,7 @@
 {% block description %}{{ name }}'s Formula 1 career from {{ career.first }} to {{ career.last }}: {{ career.starts }} starts, {{ career.wins }} wins and {{ career.podiums }} podiums.{% endblock %}
 {% block content %}
 <h1 class="title">{{ helmet(career.last_team, 34) }}{{ flag(career.nationality | nationality_flag, career.nationality) }}<span>{{ name }}</span></h1>
-<p class="team">{% if career.nationality %}{{ career.nationality }} · {% endif %}{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</p>
+<p class="team">{% if career.nationality %}<a href="{{ root }}drivers/nationalities/{{ career.nationality | nationality_slug }}/">{{ career.nationality }}</a> · {% endif %}{{ career.first }}{% if career.last != career.first %}–{{ career.last }}{% endif %}</p>
 <section class="stats">
   <div class="card"><div class="label">Starts</div><div class="big">{{ career.starts }}</div></div>
   <div class="card"><div class="label">Wins</div><div class="big">{{ career.wins }}</div></div>

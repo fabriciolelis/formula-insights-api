@@ -4,6 +4,7 @@
 {% block description %}Every Formula 1 driver with a race result since 1950, with their seasons, starts and wins.{% endblock %}
 {% block content %}
 <h1>Drivers</h1>
+<p class="team">{{ count }} drivers · <a href="{{ root }}drivers/nationalities/">By nationality →</a></p>
 {% set initials = groups | map(attribute=0) | list %}
 <nav class="az" id="az" aria-label="Surnames by initial">
 {% for letter in letters %}

@@ -1,5 +1,7 @@
 """Each driver's career, built from the race results and season standings the site already reads."""
 
+import unicodedata
+
 
 def driver_careers(
     results: dict[tuple[int, int], list[dict]], standings: dict[int, dict]
@@ -67,6 +69,49 @@ def driver_careers(
             1 for season in seasons if season["finished"] and season["position"] == 1
         )
     return careers
+
+
+def by_nationality(careers: dict[str, dict]) -> list[dict]:
+    """Group careers by nationality as Jolpica publishes it ("Brazilian", "East German").
+
+    Drivers without a nationality are left out.
+
+    Returns:
+        One group per nationality, most drivers first, then by name: `name`,
+        `slug`, `drivers` (in order of debut season, then surname), and their
+        total `wins` and `titles`.
+    """
+    groups: dict[str, list[dict]] = {}
+    for career in careers.values():
+        if career["nationality"]:
+            groups.setdefault(career["nationality"], []).append(career)
+    return sorted(
+        (
+            {
+                "name": name,
+                "slug": nationality_slug(name),
+                "drivers": sorted(
+                    drivers,
+                    key=lambda c: (c["first"], _plain(c["family_name"]), _plain(c["given_name"])),
+                ),
+                "wins": sum(career["wins"] for career in drivers),
+                "titles": sum(career["titles"] for career in drivers),
+            }
+            for name, drivers in groups.items()
+        ),
+        key=lambda group: (-len(group["drivers"]), group["name"]),
+    )
+
+
+def nationality_slug(nationality: str) -> str:
+    """The URL path segment of a nationality: "New Zealander" is new-zealander."""
+    return "-".join(_plain(nationality).split())
+
+
+def _plain(text: str) -> str:
+    return "".join(
+        char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char)
+    ).casefold()
 
 
 def _new_career(driver: dict) -> dict:

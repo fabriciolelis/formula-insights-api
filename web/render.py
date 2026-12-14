@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 import httpx
 from jinja2 import Environment, PackageLoader, select_autoescape
 
-from web.careers import driver_careers
+from web.careers import by_nationality, driver_careers, nationality_slug
 from web.chart import season_chart
 from web.colours import team_colour
 from web.flags import country_flag, nationality_flag, undecided_labels
@@ -34,6 +34,7 @@ env = Environment(
 env.filters["team_colour"] = team_colour
 env.filters["nationality_flag"] = nationality_flag
 env.filters["country_flag"] = country_flag
+env.filters["nationality_slug"] = nationality_slug
 
 STATIC = Path(__file__).parent / "static"
 
@@ -146,8 +147,14 @@ def render_site(
     _write(
         out, "drivers", "drivers.html",
         groups=_by_initial(sorted(careers.values(), key=_surname_order)),
-        letters=string.ascii_uppercase, active="drivers", **common,
+        letters=string.ascii_uppercase, count=len(careers), active="drivers", **common,
     )
+    nationalities = by_nationality(careers)
+    _write(out, "drivers/nationalities", "nationalities.html", nationalities=nationalities,
+           active="drivers", **common)
+    for nationality in nationalities:
+        _write(out, f"drivers/nationalities/{nationality['slug']}", "nationality.html",
+               nationality=nationality, active="drivers", **common)
     for career in careers.values():
         _write(out, f"drivers/{career['id']}", "driver.html", career=career, active="drivers",
                **common)
