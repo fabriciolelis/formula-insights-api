@@ -24,11 +24,13 @@ def driver_careers(
         season, career `starts`, `wins`, `podiums` and `titles` (finished
         seasons won), and `seasons`, in year order, each with `year`, `teams`
         (`{"id", "name"}` in the order raced for), `starts`, `wins`, `podiums`,
-        `points`, `position`, `position_text`, `finished` and `round` (the
-        round the standings reflect).
+        `points`, `position`, `position_text`, `finished`, `round` (the
+        round the standings reflect) and `results`: every entry in round
+        order, each `{"round", "position_text", "points", "constructor"}`; a
+        shared drive has two entries for one round.
     """
     careers: dict[str, dict] = {}
-    for (year, _round), race_results in sorted(results.items()):
+    for (year, round_number), race_results in sorted(results.items()):
         best: dict[str, dict] = {}
         for entry in race_results:
             driver_id = entry["driver"]["id"]
@@ -37,6 +39,10 @@ def driver_careers(
             if entry["constructor"] not in season["teams"]:
                 season["teams"].append(entry["constructor"])
             career["last_team"] = entry["constructor"]["id"]
+            season["results"].append({
+                "round": round_number, "position_text": entry["position_text"],
+                "points": entry["points"], "constructor": entry["constructor"],
+            })
             position = entry["position"]
             kept = best.get(driver_id)
             if kept is None or (position or 999) < (kept["position"] or 999):
@@ -131,6 +137,6 @@ def _season(career: dict, year: int) -> dict:
         seasons.append({
             "year": year, "teams": [], "starts": 0, "wins": 0, "podiums": 0,
             "points": None, "position": None, "position_text": None,
-            "finished": False, "round": None,
+            "finished": False, "round": None, "results": [],
         })
     return seasons[-1]

@@ -61,6 +61,18 @@ def test_a_shared_drive_counts_as_one_start():
     careers = driver_careers(results, {1956: {"drivers": [], "finished": True}})
 
     assert (careers["ann"]["starts"], careers["ann"]["wins"]) == (1, 1)
+    entries = careers["ann"]["seasons"][0]["results"]
+    assert [(e["round"], e["position_text"]) for e in entries] == [(1, "1"), (1, "R")], "both cars listed"
+
+
+def test_a_season_keeps_every_result_in_round_order():
+    results = {(2024, 2): [result(ANN, 3, TEAM_B, 15)], (2024, 1): [result(ANN, 1, TEAM_A, 25)]}
+    careers = driver_careers(results, {2024: {"drivers": [], "finished": True}})
+
+    assert careers["ann"]["seasons"][0]["results"] == [
+        {"round": 1, "position_text": "1", "points": 25, "constructor": TEAM_A},
+        {"round": 2, "position_text": "3", "points": 15, "constructor": TEAM_B},
+    ]
 
 
 def test_a_driver_who_changed_team_lists_both_in_the_order_raced():
@@ -217,7 +229,60 @@ def test_a_driver_page_shows_the_career_season_by_season(site):
     assert "<title>Max Verstappen · Formula Insights</title>" in html
     [season] = cells(html, "career")
     assert season == [["2024"], ["Red", "Bull"], ["24"], ["9"], ["14"], ["437"], ["1"]]
-    assert '<div class="label">Titles</div><div class="big">1</div>' in html
+    assert 'class="stats"' not in html, "no KPI tiles"
+    assert "<tfoot>" not in html, "one season needs no career row"
+    status = html[html.index('<p class="team">'):html.index("</p>", html.index('<p class="team">'))]
+    assert status.endswith("Dutch</a> · 2024 · 1 title")
+
+
+def test_a_driver_page_lists_every_race_of_each_season(site):
+    html = page(site, "drivers/max_verstappen")
+
+    assert '<details id="season-2024" open>' in html
+    summary = re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)
+    assert " ".join(re.sub(r"<[^>]+>", " ", summary).split()) == "2024 · Red Bull · 24 starts · 9 wins"
+    races = cells(html, "races-2024")
+    assert len(races) == 24
+    assert races[0] == [["1"], ["Bahrain", "Grand", "Prix"], ["1"], ["26"]]
+    assert 'href="../../seasons/2024/races/1/">Bahrain Grand Prix</a>' in html
+    assert 'class="team-col"' not in html[html.index('id="races-2024"'):], "one team, no team column"
+
+
+def test_a_driver_with_two_teams_in_a_season_shows_the_team_per_race(site):
+    html = page(site, "drivers/bearman")
+
+    races = cells(html, "races-2024")
+    assert [race[2] for race in races] == [["Ferrari"], ["Haas", "F1", "Team"], ["Haas", "F1", "Team"]]
+    assert "2024 · Ferrari, Haas F1 Team · 3 starts · 0 wins" in " ".join(
+        re.sub(r"<[^>]+>", " ", re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)).split()
+    )
+    status = html[html.index('<p class="team">'):html.index("</p>", html.index('<p class="team">'))]
+    assert status.endswith("British</a> · 2024"), "no titles part without titles"
+
+
+def test_a_career_of_several_seasons_ends_with_a_career_row(tmp_path):
+    from datetime import datetime
+
+    from web.render import _write
+
+    def season(year, starts, wins, points, finished=True):
+        return {"year": year, "teams": [TEAM_A], "starts": starts, "wins": wins, "podiums": wins,
+                "points": points, "position": 1, "position_text": "1", "finished": finished,
+                "round": 2, "results": [{"round": 1, "position_text": "1", "points": points,
+                                         "constructor": TEAM_A}]}
+    career = {**ANN, "last_team": "team_a", "first": 2020, "last": 2021, "starts": 3, "wins": 2,
+              "podiums": 2, "titles": 1, "seasons": [season(2020, 2, 1, 37), season(2021, 1, 1, 25.5, False)]}
+    race = {"round": 1, "name": "Test Grand Prix", "circuit": {"country": "Italy"}}
+    _write(tmp_path, "drivers/ann", "driver.html", career=career, active="drivers",
+           calendar={2020: {1: race}, 2021: {1: race}}, data_date=datetime(2026, 1, 1), site_url="")
+    html = (tmp_path / "drivers/ann/index.html").read_text()
+
+    footer = html[html.index("<tfoot>"):html.index("</tfoot>")]
+    assert [c for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", footer)][:1] == ["Career"]
+    assert ">3<" in footer and ">2<" in footer and ">62.5<" in footer
+    assert html.index('id="season-2021"') < html.index('id="season-2020"'), "newest first"
+    assert '<details id="season-2021" open>' in html and '<details id="season-2020">' in html
+    assert "1 title" in html and "after round 2" in html
 
 
 def test_a_driver_who_changed_team_lists_both_teams(site):

@@ -144,6 +144,7 @@ def render_site(
                 results=results[(year, race["round"])], **common,
             )
     careers = driver_careers(results, standings)
+    calendar = {year: {race["round"]: race for race in season_races} for year, season_races in races.items()}
     _write(
         out, "drivers", "drivers.html",
         groups=_by_initial(sorted(careers.values(), key=_surname_order)),
@@ -157,7 +158,7 @@ def render_site(
                nationality=nationality, active="drivers", **common)
     for career in careers.values():
         _write(out, f"drivers/{career['id']}", "driver.html", career=career, active="drivers",
-               **common)
+               calendar=calendar, **common)
     return undecided_labels(
         {result["driver"]["nationality"] for race_results in results.values()
          for result in race_results},
