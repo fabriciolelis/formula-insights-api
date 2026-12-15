@@ -104,7 +104,7 @@ def test_failure_of_the_last_season_names_no_skipped_seasons(jolpica, capsys):
 
 def test_range_must_be_ascending(capsys):
     with pytest.raises(SystemExit) as exit_info:
-        cli.parse_seasons(["2024", "2023"])
+        cli.parse_arguments(["2024", "2023"])
 
     assert exit_info.value.code == 2
     assert "last season must not be before the first season" in capsys.readouterr().err
@@ -132,23 +132,23 @@ def test_upstream_reason(error, reason):
     ],
 )
 def test_current_is_the_season_of_the_given_utc_date(today, season):
-    assert cli.parse_seasons(["current"], today=today) == range(season, season + 1)
+    assert cli.parse_arguments(["current"], today=today).seasons == range(season, season + 1)
 
 
 def test_explicit_seasons_still_work_alongside_current():
-    assert cli.parse_seasons(["1950", "1952"], today=date(2026, 11, 13)) == range(1950, 1953)
+    assert cli.parse_arguments(["1950", "1952"], today=date(2026, 11, 13)).seasons == range(1950, 1953)
 
 
 def test_current_takes_no_last_season(capsys):
     with pytest.raises(SystemExit) as exit_info:
-        cli.parse_seasons(["current", "2027"], today=date(2026, 11, 13))
+        cli.parse_arguments(["current", "2027"], today=date(2026, 11, 13))
 
     assert exit_info.value.code == 2
 
 
 def test_unknown_word_is_rejected(capsys):
     with pytest.raises(SystemExit) as exit_info:
-        cli.parse_seasons(["latest"], today=date(2026, 11, 13))
+        cli.parse_arguments(["latest"], today=date(2026, 11, 13))
 
     assert exit_info.value.code == 2
 
