@@ -1,6 +1,27 @@
 # Formula Insights API
 
-API and scheduled ingestion service for historical Formula 1 data.
+[![API checks](https://github.com/fabriciolelis/formula-insights-api/actions/workflows/api-checks.yml/badge.svg)](https://github.com/fabriciolelis/formula-insights-api/actions/workflows/api-checks.yml)
+[![Publication](https://github.com/fabriciolelis/formula-insights-api/actions/workflows/publication.yml/badge.svg)](https://github.com/fabriciolelis/formula-insights-api/actions/workflows/publication.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+Formula 1 races, results and championship standings, served by a small
+FastAPI + PostgreSQL service that is run like a production one: health and
+readiness probes, Prometheus metrics, and delivery through Kubernetes and GitOps.
+
+**[See the live site](https://fabriciolelis.github.io/formula-insights-api/)**,
+rebuilt from fresh data four times a day.
+
+```bash
+docker compose up -d postgres && uv sync --extra dev && uv run alembic upgrade head
+uv run python -m app.cli 2024 && uv run uvicorn app.main:app
+curl -s localhost:8000/seasons/2024/standings/drivers
+```
+
+The rest of the platform:
+[platform-infrastructure](https://github.com/fabriciolelis/platform-infrastructure)
+provisions the cloud and the cluster, and
+[platform-gitops](https://github.com/fabriciolelis/platform-gitops) deploys this
+service to it.
 
 ## Purpose
 
