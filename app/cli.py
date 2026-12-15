@@ -108,19 +108,6 @@ def parse_arguments(argv: list[str] | None = None, today: date | None = None) ->
     return argparse.Namespace(seasons=seasons, summary=args.summary)
 
 
-def parse_seasons(argv: list[str] | None = None, today: date | None = None) -> range:
-    """Read the season or inclusive season range from the command line.
-
-    Args:
-        argv: Arguments without the program name; defaults to `sys.argv[1:]`.
-        today: The date that `current` resolves against; defaults to today in UTC.
-
-    Returns:
-        The seasons to import, in ascending order.
-    """
-    return parse_arguments(argv, today).seasons
-
-
 def main(argv: list[str] | None = None) -> None:
     """Import the season or season range given on the command line.
 
