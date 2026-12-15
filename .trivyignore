@@ -37,3 +37,9 @@ CVE-2026-124709 exp:2027-01-15
 # No fixed Debian package (fix deferred); a denial of service through unbounded
 # QUIC frames, and the API uses no QUIC, as for CVE-2026-124709 above.
 CVE-2026-107494 exp:2027-01-15
+
+# dpkg (accepted 2026-12-15).
+# No fixed Debian package; the flaw is a symlink traversal when unpacking
+# quilt-format source packages, and the API container never unpacks Debian
+# source packages at runtime.
+CVE-2026-91094 exp:2027-01-15
