@@ -35,7 +35,7 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-extend-select = ["D"]
+extend-select = ["D", "E501"]
 # D105/D107: magic methods and __init__ are documented in the class docstring.
 ignore = ["B008", "D105", "D107"]
 
@@ -44,3 +44,6 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
+# A migration records what already ran against the database, so old ones
+# are not edited just to wrap long lines.
+"migrations/versions/**" = ["E501"]

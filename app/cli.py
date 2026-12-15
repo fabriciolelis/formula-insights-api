@@ -1,4 +1,6 @@
-"""Command-line entry point for importing seasons: `python -m app.cli <first> [<last>]` or `current`.
+"""Command-line entry point for importing seasons.
+
+Usage: `python -m app.cli <first> [<last>]` or `current`.
 
 Exit codes (ADR-006, amendment of 2026-12-09): 0 when every season was
 imported, 3 when one or more seasons were partial imports and none failed, 1

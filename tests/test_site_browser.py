@@ -204,7 +204,8 @@ def test_axe_finds_no_wcag_violations(browser, site_url, axe_source, width):
         page.add_script_tag(content=axe_source)
         violations = page.evaluate(
             "tags => axe.run(document, {runOnly: tags}).then(r => r.violations.map("
-            "v => ({id: v.id, impact: v.impact, targets: v.nodes.slice(0, 3).map(n => n.target)})))",
+            "v => ({id: v.id, impact: v.impact, "
+            "targets: v.nodes.slice(0, 3).map(n => n.target)})))",
             AXE_TAGS,
         )
         problems += [f"/{path}: {v['id']} ({v['impact']}) {v['targets']}" for v in violations]

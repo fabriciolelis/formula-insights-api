@@ -241,7 +241,8 @@ def test_a_race_links_to_the_previous_and_next_rounds_after_its_results(site):
 
 
 def test_the_first_and_last_races_link_back_to_the_calendar(site):
-    first, last = pager(page(site, "seasons/2024/races/1")), pager(page(site, "seasons/2024/races/24"))
+    first = pager(page(site, "seasons/2024/races/1"))
+    last = pager(page(site, "seasons/2024/races/24"))
     assert 'rel="prev"' not in first and 'href="../2/" rel="next"' in first
     assert 'rel="next"' not in last and 'href="../23/" rel="prev"' in last
     for nav in (first, last):

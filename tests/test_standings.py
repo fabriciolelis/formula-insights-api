@@ -61,7 +61,13 @@ class ExcludedConstructorJolpica(FakeJolpica):
             "round": 1,
             "standings": [
                 {"positionText": "E", "points": "0", "wins": "0", "Constructor": excluded},
-                {"position": "1", "positionText": "1", "points": "25", "wins": "1", "Constructor": team},
+                {
+                    "position": "1",
+                    "positionText": "1",
+                    "points": "25",
+                    "wins": "1",
+                    "Constructor": team,
+                },
             ],
         }
 
@@ -240,7 +246,8 @@ def test_a_driver_without_a_known_nationality_has_none(sqlite_engine):
 
     with TestClient(app) as client:
         assert client.get("/seasons/2024/standings/drivers").json()[0]["nationality"] is None
-        assert client.get("/seasons/2024/races/1/results").json()[0]["driver"]["nationality"] is None
+        result = client.get("/seasons/2024/races/1/results").json()[0]
+        assert result["driver"]["nationality"] is None
 
 
 class WithoutBearmanAndHaasJolpica(FixtureJolpicaClient):

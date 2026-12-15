@@ -56,7 +56,9 @@ def driver_careers(
     for year, season_standings in standings.items():
         for row in season_standings["drivers"]:
             career = careers.get(row["id"])
-            season = next((s for s in career["seasons"] if s["year"] == year), None) if career else None
+            season = None
+            if career:
+                season = next((s for s in career["seasons"] if s["year"] == year), None)
             if season is None:
                 continue
             season.update(

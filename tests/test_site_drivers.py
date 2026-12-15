@@ -12,7 +12,12 @@ TEAM_B = {"id": "team_b", "name": "Team B"}
 
 
 def person(driver_id: str, family_name: str) -> dict:
-    return {"id": driver_id, "given_name": "Given", "family_name": family_name, "nationality": "Test"}
+    return {
+        "id": driver_id,
+        "given_name": "Given",
+        "family_name": family_name,
+        "nationality": "Test",
+    }
 
 
 def result(driver: dict, position: int | None, team: dict = TEAM_A, points: float = 0) -> dict:
@@ -62,7 +67,8 @@ def test_a_shared_drive_counts_as_one_start():
 
     assert (careers["ann"]["starts"], careers["ann"]["wins"]) == (1, 1)
     entries = careers["ann"]["seasons"][0]["results"]
-    assert [(e["round"], e["position_text"]) for e in entries] == [(1, "1"), (1, "R")], "both cars listed"
+    pairs = [(e["round"], e["position_text"]) for e in entries]
+    assert pairs == [(1, "1"), (1, "R")], "both cars listed"
 
 
 def test_a_season_keeps_every_result_in_round_order():
@@ -83,7 +89,8 @@ def test_a_driver_who_changed_team_lists_both_in_the_order_raced():
 
 
 def test_a_driver_missing_from_the_standings_has_no_points_or_position():
-    careers = driver_careers({(1950, 1): [result(ANN, 9)]}, {1950: {"drivers": [], "finished": True}})
+    standings = {1950: {"drivers": [], "finished": True}}
+    careers = driver_careers({(1950, 1): [result(ANN, 9)]}, standings)
 
     season = careers["ann"]["seasons"][0]
     assert (season["points"], season["position_text"]) == (None, None)
@@ -101,8 +108,12 @@ def standings_row(driver_id: str, family_name: str, position: int | None) -> dic
 
 
 def round_entry(round_number: int, points: dict[str, float]) -> dict:
-    return {"round": round_number,
-            "standings": [{"id": driver_id, "points": value} for driver_id, value in points.items()]}
+    return {
+        "round": round_number,
+        "standings": [
+            {"id": driver_id, "points": value} for driver_id, value in points.items()
+        ],
+    }
 
 
 def test_nationalities_count_drivers_wins_and_titles_most_drivers_first():
@@ -117,7 +128,8 @@ def test_nationalities_count_drivers_wins_and_titles_most_drivers_first():
 
     groups = by_nationality(driver_careers(results, standings))
 
-    assert [(g["name"], g["slug"]) for g in groups] == [("East German", "east-german"), ("Test", "test")]
+    pairs = [(g["name"], g["slug"]) for g in groups]
+    assert pairs == [("East German", "east-german"), ("Test", "test")]
     east, test = groups
     assert [career["id"] for career in east["drivers"]] == ["cal", "dee"], "in order of debut"
     assert (east["wins"], east["titles"]) == (1, 0)
@@ -212,12 +224,16 @@ page = test_site.page
 
 def cells(html: str, table_id: str) -> list[list[str]]:
     table = re.search(rf'<table id="{table_id}">(.*?)</table>', html, re.DOTALL).group(1)
-    return [[re.sub(r"<[^>]+>", " ", cell).split() for cell in re.findall(r"<td[^>]*>(.*?)</td>", row)]
-            for row in re.findall(r"<tr>(.*?)</tr>", table, re.DOTALL) if "<td" in row]
+    return [
+        [re.sub(r"<[^>]+>", " ", cell).split() for cell in re.findall(r"<td[^>]*>(.*?)</td>", row)]
+        for row in re.findall(r"<tr>(.*?)</tr>", table, re.DOTALL)
+        if "<td" in row
+    ]
 
 
 def test_every_driver_with_a_result_has_a_page(site):
-    pages = {path.parent.name for path in (site / "drivers").glob("*/index.html")} - {"nationalities"}
+    pages = {path.parent.name for path in (site / "drivers").glob("*/index.html")}
+    pages -= {"nationalities"}
 
     assert len(pages) == 24
     assert {"max_verstappen", "bearman", "colapinto", "doohan"} <= pages
@@ -240,21 +256,26 @@ def test_a_driver_page_lists_every_race_of_each_season(site):
 
     assert '<details id="season-2024" open>' in html
     summary = re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)
-    assert " ".join(re.sub(r"<[^>]+>", " ", summary).split()) == "2024 · Red Bull · 24 starts · 9 wins"
+    text = " ".join(re.sub(r"<[^>]+>", " ", summary).split())
+    assert text == "2024 · Red Bull · 24 starts · 9 wins"
     races = cells(html, "races-2024")
     assert len(races) == 24
     assert races[0] == [["1"], ["Bahrain", "Grand", "Prix"], ["1"], ["26"]]
     assert 'href="../../seasons/2024/races/1/">Bahrain Grand Prix</a>' in html
-    assert 'class="team-col"' not in html[html.index('id="races-2024"'):], "one team, no team column"
+    season_html = html[html.index('id="races-2024"'):]
+    assert 'class="team-col"' not in season_html, "one team, no team column"
 
 
 def test_a_driver_with_two_teams_in_a_season_shows_the_team_per_race(site):
     html = page(site, "drivers/bearman")
 
     races = cells(html, "races-2024")
-    assert [race[2] for race in races] == [["Ferrari"], ["Haas", "F1", "Team"], ["Haas", "F1", "Team"]]
+    teams = [race[2] for race in races]
+    assert teams == [["Ferrari"], ["Haas", "F1", "Team"], ["Haas", "F1", "Team"]]
     assert "2024 · Ferrari, Haas F1 Team · 3 starts · 0 wins" in " ".join(
-        re.sub(r"<[^>]+>", " ", re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)).split()
+        re.sub(
+            r"<[^>]+>", " ", re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)
+        ).split()
     )
     status = html[html.index('<p class="team">'):html.index("</p>", html.index('<p class="team">'))]
     assert status.endswith("British</a> · 2024"), "no titles part without titles"
@@ -271,7 +292,8 @@ def test_a_career_of_several_seasons_ends_with_a_career_row(tmp_path):
                 "round": 2, "results": [{"round": 1, "position_text": "1", "points": points,
                                          "constructor": TEAM_A}]}
     career = {**ANN, "last_team": "team_a", "first": 2020, "last": 2021, "starts": 3, "wins": 2,
-              "podiums": 2, "titles": 1, "seasons": [season(2020, 2, 1, 37), season(2021, 1, 1, 25.5, False)]}
+              "podiums": 2, "titles": 1,
+              "seasons": [season(2020, 2, 1, 37), season(2021, 1, 1, 25.5, False)]}
     race = {"round": 1, "name": "Test Grand Prix", "circuit": {"country": "Italy"}}
     _write(tmp_path, "drivers/ann", "driver.html", career=career, active="drivers",
            calendar={2020: {1: race}, 2021: {1: race}}, data_date=datetime(2026, 1, 1), site_url="")
@@ -323,7 +345,8 @@ def test_the_drivers_page_jumps_to_each_initial_of_a_surname(site):
 
 
 def test_the_drivers_page_is_in_the_navigation(site):
-    assert 'aria-current="page" href="../../drivers/"><small aria-hidden="true">◉</small>Drivers' in (
+    nav = 'aria-current="page" href="../../drivers/"><small aria-hidden="true">◉</small>Drivers'
+    assert nav in (
         page(site, "drivers/max_verstappen")
     )
     assert 'href="./drivers/"><small aria-hidden="true">◉</small>Drivers' in page(site, "")
@@ -365,4 +388,5 @@ def test_a_nationality_page_lists_its_drivers_by_debut(site):
 
 def test_the_drivers_page_and_driver_pages_link_to_nationalities(site):
     assert 'href="../drivers/nationalities/">By nationality' in page(site, "drivers")
-    assert 'href="../../drivers/nationalities/dutch/">Dutch</a>' in page(site, "drivers/max_verstappen")
+    link = 'href="../../drivers/nationalities/dutch/">Dutch</a>'
+    assert link in page(site, "drivers/max_verstappen")

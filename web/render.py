@@ -144,7 +144,10 @@ def render_site(
                 results=results[(year, race["round"])], **common,
             )
     careers = driver_careers(results, standings)
-    calendar = {year: {race["round"]: race for race in season_races} for year, season_races in races.items()}
+    calendar = {
+        year: {race["round"]: race for race in season_races}
+        for year, season_races in races.items()
+    }
     _write(
         out, "drivers", "drivers.html",
         groups=_by_initial(sorted(careers.values(), key=_surname_order)),
@@ -175,7 +178,9 @@ def _by_initial(careers: list[dict]) -> list[tuple[str, list[dict]]]:
     """Group careers already in surname order by the plain initial of the surname (Ü is U)."""
     return [
         (initial, list(group))
-        for initial, group in groupby(careers, key=lambda career: _plain(career["family_name"])[:1].upper())
+        for initial, group in groupby(
+            careers, key=lambda career: _plain(career["family_name"])[:1].upper()
+        )
     ]
 
 
