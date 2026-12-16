@@ -20,6 +20,8 @@ if [ "$1 $2" = "cloudfront create-invalidation" ]; then
 fi
 """
 
+UPLOAD = "s3 sync {site} s3://site-bucket --no-progress --cache-control max-age=600"
+
 
 @pytest.fixture
 def site(tmp_path) -> Path:
@@ -57,8 +59,8 @@ def test_uploads_then_removes_old_files_then_invalidates_and_waits(tmp_path, sit
 
     assert result.returncode == 0, result.stderr
     assert calls == [
-        f"s3 sync {site} s3://site-bucket --no-progress --cache-control max-age=600",
-        f"s3 sync {site} s3://site-bucket --no-progress --cache-control max-age=600 --delete",
+        UPLOAD.format(site=site),
+        UPLOAD.format(site=site) + " --delete",
         (
             "cloudfront create-invalidation --distribution-id E1EXAMPLE --paths /*"
             " --query Invalidation.Id --output text"
@@ -72,14 +74,14 @@ def test_a_failed_upload_removes_nothing_and_keeps_the_cached_site(tmp_path, sit
 
     assert result.returncode != 0
     assert calls == [
-        f"s3 sync {site} s3://site-bucket --no-progress --cache-control max-age=600",
+        UPLOAD.format(site=site),
     ]
 
 
-@pytest.mark.parametrize("empty", ["missing", "no-home-page"])
-def test_refuses_a_site_without_a_home_page_before_any_upload(tmp_path, empty):
+@pytest.mark.parametrize("site_state", ["missing", "no-home-page"])
+def test_refuses_a_site_without_a_home_page_before_any_upload(tmp_path, site_state):
     site = tmp_path / "site"
-    if empty == "no-home-page":
+    if site_state == "no-home-page":
         site.mkdir()
         (site / "404.html").write_text("Not found", encoding="utf-8")
 

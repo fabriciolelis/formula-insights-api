@@ -23,7 +23,7 @@ if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
   echo "usage: $0 SITE_DIR BUCKET DISTRIBUTION_ID [PAGES_ROOT]" >&2
   exit 2
 fi
-site=$1 bucket=$2 distribution=$3 pages_root=${4:-}
+site=$1 bucket=$2 distribution_id=$3 pages_root=${4:-}
 # The second sync removes what the first did not upload: an empty or missing
 # directory would empty the bucket.
 if [ ! -s "$site/index.html" ]; then
@@ -45,7 +45,7 @@ sync=(aws s3 sync "$site" "s3://$bucket" --no-progress --cache-control max-age=6
 "${sync[@]}"
 "${sync[@]}" --delete
 
-invalidation=$(aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/*' \
+invalidation=$(aws cloudfront create-invalidation --distribution-id "$distribution_id" --paths '/*' \
   --query Invalidation.Id --output text)
-aws cloudfront wait invalidation-completed --distribution-id "$distribution" --id "$invalidation"
-echo "Uploaded $site to s3://$bucket and invalidated distribution $distribution ($invalidation)"
+aws cloudfront wait invalidation-completed --distribution-id "$distribution_id" --id "$invalidation"
+echo "Uploaded $site to s3://$bucket and invalidated distribution $distribution_id ($invalidation)"
