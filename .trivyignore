@@ -43,3 +43,10 @@ CVE-2026-107494 exp:2027-01-15
 # quilt-format source packages, and the API container never unpacks Debian
 # source packages at runtime.
 CVE-2026-91094 exp:2027-01-15
+
+# sqlite: libsqlite3-0 (accepted 2026-12-16).
+# No fixed Debian package (no-dsa, minor issue); the flaw is in the sqlite3
+# shell's .recover command, which writes planted dot-commands that run when its
+# output is piped back into the shell. The image has no sqlite3 shell, and the
+# API stores its data in PostgreSQL.
+CVE-2026-119586 exp:2027-01-15
