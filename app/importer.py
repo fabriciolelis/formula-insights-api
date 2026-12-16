@@ -98,7 +98,9 @@ class Importer:
         result_rounds = sorted(int(item["round"]) for item in results if item["Results"])
         latest_round = result_rounds[-1] if result_rounds else None
         season_reason = self._import_season_standings(season, latest_round, counts)
-        earlier_rounds = [round_number for round_number in result_rounds if round_number != latest_round]
+        earlier_rounds = [
+            round_number for round_number in result_rounds if round_number != latest_round
+        ]
         rounds_reason = self._import_earlier_rounds(season, earlier_rounds, counts)
         if reason := season_reason or rounds_reason:
             return SeasonOutcome("partial", counts, reason)
@@ -208,11 +210,15 @@ class Importer:
         )
         return created
 
-    def _has_standings(self, model: type[DriverStanding | ConstructorStanding], season: int) -> bool:
+    def _has_standings(
+        self, model: type[DriverStanding | ConstructorStanding], season: int
+    ) -> bool:
         return bool(self.session.scalar(select(exists().where(model.season == season))))
 
     def _upsert_race(self, season: int, round_number: int, payload: dict) -> tuple[Race, int]:
-        race = self.session.scalar(select(Race).where(Race.season == season, Race.round == round_number))
+        race = self.session.scalar(
+            select(Race).where(Race.season == season, Race.round == round_number)
+        )
         created = int(race is None)
         race = race or Race(season=season, round=round_number)
         circuit = payload["Circuit"]
@@ -240,7 +246,9 @@ class Importer:
             )
         )
         created = int(result is None)
-        result = result or RaceResult(race_id=race.id, driver_id=driver.id, constructor_id=constructor.id)
+        result = result or RaceResult(
+            race_id=race.id, driver_id=driver.id, constructor_id=constructor.id
+        )
         result.number = number
         result.constructor_id = constructor.id
         result.position = int(payload["position"]) if payload["position"].isdigit() else None

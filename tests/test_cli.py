@@ -136,7 +136,8 @@ def test_current_is_the_season_of_the_given_utc_date(today, season):
 
 
 def test_explicit_seasons_still_work_alongside_current():
-    assert cli.parse_arguments(["1950", "1952"], today=date(2026, 11, 13)).seasons == range(1950, 1953)
+    parsed = cli.parse_arguments(["1950", "1952"], today=date(2026, 11, 13))
+    assert parsed.seasons == range(1950, 1953)
 
 
 def test_current_takes_no_last_season(capsys):

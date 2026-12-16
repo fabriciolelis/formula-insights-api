@@ -59,7 +59,10 @@ def test_duration_histogram_has_a_bucket_at_the_latency_slo_threshold(sqlite_eng
     buckets = {
         sample.labels["le"]
         for sample in samples
-        if sample.name == DURATION + "_bucket" and sample.labels["http_route"] == "/seasons/{year}/races"
+        if (
+            sample.name == DURATION + "_bucket"
+            and sample.labels["http_route"] == "/seasons/{year}/races"
+        )
     }
     assert "0.5" in buckets
 

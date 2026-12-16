@@ -12,10 +12,31 @@ class FakeJolpica:
                  "Circuit": {"circuitId": "test", "circuitName": "Test Circuit"}}]
 
     def results(self, season):
-        return [{"round": "1", "Results": [{"number": "1", "position": "1", "positionText": "1", "points": "25",
-                 "status": "Finished", "Driver": {"driverId": "test-driver", "givenName": "Test",
-                 "familyName": "Driver", "nationality": "Test"}, "Constructor": {"constructorId": "test-team",
-                 "name": "Test Team", "nationality": "Test"}}]}]
+        return [
+            {
+                "round": "1",
+                "Results": [
+                    {
+                        "number": "1",
+                        "position": "1",
+                        "positionText": "1",
+                        "points": "25",
+                        "status": "Finished",
+                        "Driver": {
+                            "driverId": "test-driver",
+                            "givenName": "Test",
+                            "familyName": "Driver",
+                            "nationality": "Test",
+                        },
+                        "Constructor": {
+                            "constructorId": "test-team",
+                            "name": "Test Team",
+                            "nationality": "Test",
+                        },
+                    }
+                ],
+            }
+        ]
 
     def driver_standings(self, season):
         return {"round": 1, "standings": [{"position": "1", "positionText": "1", "points": "25",
@@ -68,7 +89,8 @@ def test_a_driver_can_have_two_results_in_one_race():
     assert importer.import_season(1956).counts["results"] == 2
     assert importer.import_season(1956).counts["results"] == 0
     stored = session.scalars(select(RaceResult).order_by(RaceResult.position)).all()
-    assert [(result.number, result.position_text) for result in stored] == [("34", "1"), ("30", "R")]
+    stored_pairs = [(result.number, result.position_text) for result in stored]
+    assert stored_pairs == [("34", "1"), ("30", "R")]
 
 
 def test_results_imported_before_car_numbers_are_claimed_not_duplicated():
