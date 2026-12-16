@@ -119,8 +119,8 @@ reads a `.env` file:
 | `JOLPICA_BASE_URL` | `https://api.jolpi.ca/ergast/f1` |
 
 To use another database, set the variable in the shell before running the
-commands, for example `$env:DATABASE_URL = "postgresql+psycopg://..."` in
-PowerShell.
+commands. In PowerShell, use `$env:DATABASE_URL = "postgresql+psycopg://..."`.
+In macOS or Linux (bash), use `export DATABASE_URL="postgresql+psycopg://..."`.
 
 The API is then available at `http://localhost:8000`; interactive endpoint
 documentation is at `/docs`. Re-running `uv run python -m app.cli 2024` is safe: the
@@ -360,6 +360,12 @@ interrupted run never leaves anything in your development data:
 ```powershell
 docker compose exec postgres createdb -U formula_insights formula_insights_test
 $env:TEST_DATABASE_URL = "postgresql+psycopg://formula_insights:formula_insights@localhost:5432/formula_insights_test"
+uv run pytest
+```
+
+```bash
+docker compose exec postgres createdb -U formula_insights formula_insights_test
+export TEST_DATABASE_URL="postgresql+psycopg://formula_insights:formula_insights@localhost:5432/formula_insights_test"
 uv run pytest
 ```
 
