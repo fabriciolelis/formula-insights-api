@@ -276,6 +276,17 @@ scripts/publish-site.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> <checko
 
 Without the last argument, the site has only the current season.
 
+The same run also deploys the site to the S3 bucket behind CloudFront, the
+new host of ADR-011, while GitHub Pages keeps serving until the new host is
+verified. A separate job in the `public-site` environment assumes the
+publication role through OIDC, so no AWS credential is stored in GitHub. It
+uploads the files, removes the ones the render no longer produces, and
+invalidates the cache with `scripts/upload-site.sh`. The environment holds the
+bucket and distribution as variables (`SITE_BUCKET`, `DISTRIBUTION_ID`) and the
+role ARN as a secret (`PUBLICATION_ROLE_ARN`), because the ARN holds the
+account ID. A failed upload removes nothing, and a failure in one deployment
+does not stop the other.
+
 ### Historical data dump
 
 Each publication of the public site restores a dump of every season from 1950

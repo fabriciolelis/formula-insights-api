@@ -1,10 +1,11 @@
 name: Publication
 
-# Publishes the public site to GitHub Pages four times a day (ADR-010,
-# ADR-011): imports the current season with the API image the local
-# environment runs, renders the site with the renderer of the same commit, and
-# deploys it. A failure stops before deployment, so the previous publication
-# stays online.
+# Publishes the public site four times a day (ADR-010, ADR-011): imports the
+# current season with the API image the local environment runs, renders the
+# site with the renderer of the same commit, and deploys it to GitHub Pages and
+# to the bucket behind CloudFront. A failure before deployment leaves the
+# previous publication online on both hosts; the two deployments run apart, so
+# one failing does not stop the other.
 on:
   schedule:
     # Not on the hour: GitHub delays or drops scheduled runs at the start of
@@ -152,3 +153,49 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # The site moves to CloudFront (ADR-011); GitHub Pages keeps serving until the
+  # new host is verified (#88). The role trusts only jobs in the public-site
+  # environment, which deploys from main only; its ARN is a secret because it
+  # holds the account ID.
+  deploy-cloudfront:
+    name: Deploy to CloudFront
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    environment: public-site
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download the rendered site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: artifact
+
+      - name: Unpack the rendered site
+        run: |
+          mkdir site
+          tar --extract --file artifact/artifact.tar --directory site
+
+      - name: Assume the publication role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.PUBLICATION_ROLE_ARN }}
+          aws-region: eu-north-1
+          # The logs are public; the account ID stays out of them.
+          mask-aws-account-id: true
+
+      - name: Upload and invalidate
+        env:
+          SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+          DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+          # The site is rendered for GitHub Pages (SITE_URL above) until #88.
+          PAGES_ROOT: /${{ github.event.repository.name }}/
+        run: scripts/upload-site.sh site "$SITE_BUCKET" "$DISTRIBUTION_ID" "$PAGES_ROOT"
