@@ -369,7 +369,7 @@ throwaway schema that it drops afterwards. Use a separate test database so an
 interrupted run never leaves anything in your development data:
 
 ```powershell
-docker compose exec postgres createdb -U formula_insights formula_insights_test
+docker compose exec -T postgres createdb -U formula_insights formula_insights_test
 $env:TEST_DATABASE_URL = "postgresql+psycopg://formula_insights:formula_insights@localhost:5432/formula_insights_test"
 uv run pytest
 ```
