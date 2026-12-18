@@ -2,7 +2,7 @@
 
 The renderer is a client of the API's HTTP endpoints only; it never reads the
 database (ADR-010). Every page is a directory with an `index.html`, and every
-internal link is relative, so the site works under any path on GitHub Pages.
+internal link is relative, so the site works under any path on any host.
 The one exception is `404.html`, which the host serves at any depth: when the
 site's public URL is known, its links start from that URL's path.
 """

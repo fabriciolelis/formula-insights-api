@@ -15,6 +15,7 @@ on:
 permissions:
   contents: read
 
+# A deployment in progress finishes; the next one waits instead of cancelling it.
 concurrency:
   group: pages
   cancel-in-progress: false
