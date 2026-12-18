@@ -466,11 +466,13 @@ def test_driver_standings_show_the_last_team(site):
 
 def test_the_home_and_about_texts_claim_nothing_the_platform_does_not_do(site):
     for text in (page(site, ""), page(site, "about")):
-        assert "Terraform" not in text, "no Terraform is applied yet (ADR-004)"
         assert "every day" not in text, "GitHub does not guarantee the daily schedule"
     about = page(site, "about")
     assert "k3d cluster on the maintainer's laptop" in about
-    assert "Nothing runs in the cloud yet" in about
+    # Only the public site runs in AWS (ADR-011); the API and the cluster do not.
+    assert "Nothing runs in the cloud yet" not in about
+    assert "an S3 bucket behind Amazon CloudFront" in about
+    assert "platform-infrastructure" in about
 
 
 def test_pages_mark_the_current_page_and_name_their_table_columns(site):

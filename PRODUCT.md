@@ -27,7 +27,7 @@ Formula Insights is a small, independent F1 reference whose every page is genera
 
 ## Operating Context
 
-- Published to GitHub Pages (`fabriciolelis.github.io/formula-insights-api`) by the Publication workflow four times a day (ADR-010, ADR-011). A failed publication leaves the previous one online; data can be several hours old, older when runs fail.
+- Published to CloudFront (`d3rccsqqedus2b.cloudfront.net`) by the Publication workflow four times a day (ADR-010, ADR-011). A failed publication leaves the previous one online; data can be several hours old, older when runs fail.
 - Rendered by `web/` (Python and Jinja) from the API: `python -m web --api-url ... --out site --data-date ...`.
 - Page types: home, seasons list, season, race, drivers list, driver, about, 404.
 - Visitors arrive from the maintainer's portfolio, shared links (Open Graph image in `web/static/og.png`) and search; any device from 320px wide up.

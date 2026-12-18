@@ -15,11 +15,13 @@ stay online.</p>
 <p>The local environment is a k3d cluster on the maintainer's laptop. Argo CD keeps
 it in step with the platform-gitops repository, so the cluster runs PostgreSQL, the
 API, a daily import of the current season, and Prometheus, which tracks the
-service-level objectives. Nothing runs in the cloud yet: AWS is planned once its
-cost controls are in place.</p>
+service-level objectives. Only these pages run in the cloud: they are served from
+an S3 bucket behind Amazon CloudFront on AWS, created with Terraform under a monthly
+budget with alerts.</p>
 <ul>
   <li><a href="https://github.com/fabriciolelis/formula-insights-api">formula-insights-api</a>: the API, the importer and this site</li>
   <li><a href="https://github.com/fabriciolelis/platform-gitops">platform-gitops</a>: what each environment runs, delivered by Argo CD</li>
+  <li><a href="https://github.com/fabriciolelis/platform-infrastructure">platform-infrastructure</a>: the AWS resources that serve this site, in Terraform</li>
   <li><a href="https://github.com/fabriciolelis/platform-docs">platform-docs</a>: decisions, service-level objectives and runbooks</li>
 </ul>
 {% endblock %}

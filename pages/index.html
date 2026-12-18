@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- The GitHub Pages address of Formula Insights (ADR-011, #88). The site moved
+     to CloudFront; GitHub Pages serves this page at the root and, as 404.html,
+     at every other path, so an old link still finds the new address. The
+     .github/workflows/pages.yml workflow deploys it. Unlike the site
+     (DESIGN.md: no JavaScript), it has one small script, which points the
+     link at the same page; without it, the link leads to the home page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>Formula Insights has moved</title>
+<meta name="description" content="Formula Insights, every Formula 1 season since 1950, is now at d3rccsqqedus2b.cloudfront.net.">
+<link rel="canonical" href="https://d3rccsqqedus2b.cloudfront.net/">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1115;color:#e6e6e6;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:36rem;padding:24px}
+h1{margin:0 0 12px;color:#fff;font-size:clamp(24px,6vw,32px);line-height:1.2}
+a{color:#ff4d4d;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+a:hover{color:#fff}
+a:focus-visible{outline:2px solid #ff4d4d;outline-offset:2px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Formula Insights has moved</h1>
+<p>Every Formula 1 season since 1950 is now at
+<a id="site" href="https://d3rccsqqedus2b.cloudfront.net/">d3rccsqqedus2b.cloudfront.net</a>.</p>
+</main>
+<script>
+// The same page on CloudFront: the path after /formula-insights-api, without
+// its leading slashes, goes after the link's address (which ends in "/"), so a
+// path such as //example.com cannot change the host.
+(function () {
+  var link = document.getElementById("site");
+  var path = location.pathname.replace(/^\/formula-insights-api(?=\/|$)/, "");
+  path = path.replace(/^\/+/, "");
+  link.href = link.href + path + location.search + location.hash;
+})();
+</script>
+</body>
+</html>

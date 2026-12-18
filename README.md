@@ -8,7 +8,7 @@ Formula 1 races, results and championship standings, served by a small
 FastAPI + PostgreSQL service that is run like a production one: health and
 readiness probes, Prometheus metrics, and delivery through Kubernetes and GitOps.
 
-**[See the live site](https://fabriciolelis.github.io/formula-insights-api/)**,
+**[See the live site](https://d3rccsqqedus2b.cloudfront.net/)**,
 rebuilt from fresh data four times a day.
 
 ```bash
@@ -254,13 +254,13 @@ uv run pytest tests/test_site_browser.py
 ### Publication
 
 The **Publication** workflow publishes the public site to
-<https://fabriciolelis.github.io/formula-insights-api/> four times a day, at
+<https://d3rccsqqedus2b.cloudfront.net/> four times a day, at
 01:17, 07:17, 13:17 and 19:17 UTC, and on demand (ADR-010, ADR-011). GitHub
 starts scheduled runs hours late or drops them; the next run covers a late or
 dropped one within six hours. It restores the historical data dump from the
 newest `data-*` Release, applies the migrations of the image the `local` environment
 runs, imports the current season with that image, renders the site with the
-renderer of the same commit, and deploys it to GitHub Pages; a missing dump, a
+renderer of the same commit, and deploys it to CloudFront; a missing dump, a
 dump that does not restore or migrate, or any other failing step stops before
 deployment, so the previous publication stays online. A partial import does
 not stop it: the site is published with the saved races and results and the
@@ -276,16 +276,19 @@ scripts/publish-site.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> <checko
 
 Without the last argument, the site has only the current season.
 
-The same run also deploys the site to the S3 bucket behind CloudFront, the
-new host of ADR-011, while GitHub Pages keeps serving until the new host is
-verified. A separate job in the `public-site` environment assumes the
-publication role through OIDC, so no AWS credential is stored in GitHub. It
-uploads the files, removes the ones the render no longer produces, and
-invalidates the cache with `scripts/upload-site.sh`. The environment holds the
-bucket and distribution as variables (`SITE_BUCKET`, `DISTRIBUTION_ID`) and the
-role ARN as a secret (`PUBLICATION_ROLE_ARN`), because the ARN holds the
-account ID. A failed upload removes nothing, and a failure in one deployment
-does not stop the other.
+The deployment is a separate job in the `public-site` environment. It assumes
+the publication role through OIDC, so no AWS credential is stored in GitHub,
+then uploads the files to the S3 bucket behind CloudFront, removes the ones the
+render no longer produces, and invalidates the cache with
+`scripts/upload-site.sh`. The environment holds the bucket and distribution as
+variables (`SITE_BUCKET`, `DISTRIBUTION_ID`) and the role ARN as a secret
+(`PUBLICATION_ROLE_ARN`), because the ARN holds the account ID. A failed
+upload removes nothing.
+
+The site was on GitHub Pages until ADR-011 moved it. The old address now shows
+only a link to the same page on CloudFront: the **GitHub Pages** workflow
+deploys `pages/index.html` as the root and as `404.html`, whenever the page
+changes on `main`.
 
 ### Historical data dump
 

@@ -90,29 +90,3 @@ def test_refuses_a_site_without_a_home_page_before_any_upload(tmp_path, site_sta
     assert result.returncode != 0
     assert "index.html" in result.stderr
     assert calls == []
-
-
-def test_the_404_page_links_from_the_cloudfront_root_until_it_is_the_site_url(tmp_path, site):
-    # Rendered for GitHub Pages: the 404 page is served at any depth, so it
-    # links from the site's path; the Open Graph image is a full URL.
-    pages = "https://fabriciolelis.github.io/formula-insights-api/"
-    (site / "404.html").write_text(
-        '<link rel="icon" href="/formula-insights-api/favicon.svg" type="image/svg+xml">'
-        f'<meta property="og:image" content="{pages}og.png">'
-        '<a href="/formula-insights-api/">Home →</a>'
-        ' <a href="/formula-insights-api/seasons/">All seasons →</a>',
-        encoding="utf-8",
-    )
-
-    result, _ = upload(tmp_path, site, "site-bucket", "E1EXAMPLE", "/formula-insights-api/")
-
-    assert result.returncode == 0, result.stderr
-    assert (site / "404.html").read_text(encoding="utf-8") == (
-        '<link rel="icon" href="/favicon.svg" type="image/svg+xml">'
-        f'<meta property="og:image" content="{pages}og.png">'
-        '<a href="/">Home →</a>'
-        ' <a href="/seasons/">All seasons →</a>'
-    )
-    assert (site / "seasons" / "index.html").read_text(encoding="utf-8") == (
-        '<a href="../">Home</a>'
-    )

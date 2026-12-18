@@ -2,7 +2,7 @@
 
 The renderer is a client of the API's HTTP endpoints only; it never reads the
 database (ADR-010). Every page is a directory with an `index.html`, and every
-internal link is relative, so the site works under any path on GitHub Pages.
+internal link is relative, so the site works under any path on any host.
 The one exception is `404.html`, which the host serves at any depth: when the
 site's public URL is known, its links start from that URL's path.
 """
@@ -57,8 +57,8 @@ def render_site(
             that have no races are left out. A season is finished when its last
             round has results; until then its standings show leaders.
         site_url: The site's public URL, ending in "/", such as
-            "https://fabriciolelis.github.io/formula-insights-api/". With it,
-            pages get a canonical URL and an Open Graph image, and the 404
+            "https://d3rccsqqedus2b.cloudfront.net/". With it, pages get a
+            canonical URL and an Open Graph image, and the 404
             page links from its path; without it they have neither and the
             404 page links from "/".
 
