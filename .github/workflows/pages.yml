@@ -1,0 +1,64 @@
+name: GitHub Pages
+
+# Deploys pages/index.html to GitHub Pages (ADR-011, #88). The site is on
+# CloudFront; the GitHub Pages address shows only a link to it. GitHub Pages
+# serves 404.html at every path it has no file for, so the same page goes out
+# as 404.html and an old link to any page still finds the new address.
+on:
+  push:
+    branches: [main]
+    paths:
+      - pages/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# Explicit bash adds pipefail (GitHub's default is bash -e without it), so a
+# failed command in a pipeline fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Prepare the link page
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Serve the link page at every path
+        run: |
+          mkdir _site
+          cp pages/index.html _site/index.html
+          cp pages/index.html _site/404.html
+
+      - name: Keep the page for deployment
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

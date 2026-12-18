@@ -57,8 +57,8 @@ def render_site(
             that have no races are left out. A season is finished when its last
             round has results; until then its standings show leaders.
         site_url: The site's public URL, ending in "/", such as
-            "https://fabriciolelis.github.io/formula-insights-api/". With it,
-            pages get a canonical URL and an Open Graph image, and the 404
+            "https://d3rccsqqedus2b.cloudfront.net/". With it, pages get a
+            canonical URL and an Open Graph image, and the 404
             page links from its path; without it they have neither and the
             404 page links from "/".
 
