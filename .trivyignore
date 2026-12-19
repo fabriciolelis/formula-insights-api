@@ -50,3 +50,11 @@ CVE-2026-91094 exp:2027-01-15
 # output is piped back into the shell. The image has no sqlite3 shell, and the
 # API stores its data in PostgreSQL.
 CVE-2026-119586 exp:2027-01-15
+
+# sqlite: libsqlite3-0 (accepted 2026-12-19).
+# No fixed Debian package; both flaws are heap buffer overflows in the FTS5
+# full-text search extension, reached only through crafted FTS5 queries. The
+# API code never opens a SQLite database (only the tests do, and they are not
+# in the image), and the API stores its data in PostgreSQL.
+CVE-2026-154739 exp:2027-01-15
+CVE-2026-154740 exp:2027-01-15
