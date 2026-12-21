@@ -11,8 +11,14 @@ on:
   schedule:
     - cron: "23 6 * * 1"
 
-permissions:
-  contents: read
+# Each job grants only what it needs.
+permissions: {}
+
+# A newer push to the same pull request cancels the older run. Runs on main
+# are never cancelled, so a publish is not cut off halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Explicit bash adds pipefail (GitHub's default is bash -e without it), so a
 # failed command in a pipeline fails its step.
@@ -24,6 +30,8 @@ jobs:
   test:
     name: Test and lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e # same as the local environment
@@ -92,6 +100,8 @@ jobs:
   image:
     name: Build and scan container image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       vulnerabilities: ${{ steps.scan-summary.outputs.vulnerabilities }}
       accepted: ${{ steps.scan-summary.outputs.accepted }}
