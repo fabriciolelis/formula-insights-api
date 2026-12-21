@@ -5,6 +5,11 @@ on:
   push:
     branches:
       - main
+  # Weekly run on main, so a vulnerability published after the last merge
+  # fails here instead of in an unrelated pull request. Publishing stays
+  # limited to pushes to main (see the publish job).
+  schedule:
+    - cron: "23 6 * * 1"
 
 permissions:
   contents: read
@@ -111,6 +116,19 @@ jobs:
 
       - name: Check the image runs as non-root
         run: test "$(docker run --rm formula-insights-api:ci sh -c 'echo "$(id -u):$(id -g)"')" = 10001:10001
+
+      # Every accepted vulnerability carries exp:YYYY-MM-DD; warn two weeks
+      # ahead so the review happens before the image check starts failing.
+      - name: Warn about acceptances near expiry
+        run: |
+          set -euo pipefail
+          limit=$(date -u -d '+14 days' +%F)
+          awk '/^(CVE|GHSA)-/ { sub("exp:", "", $2); print $1, $2 }' .trivyignore \
+            | while read -r id expires; do
+                if [[ "$expires" < "$limit" || "$expires" == "$limit" ]]; then
+                  echo "::warning file=.trivyignore::$id expires on $expires: review it in .trivyignore"
+                fi
+              done
 
       - name: Scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
