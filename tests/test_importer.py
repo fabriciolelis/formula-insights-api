@@ -104,3 +104,67 @@ def test_results_imported_before_car_numbers_are_claimed_not_duplicated():
 
     assert importer.import_season(2024).counts["results"] == 0
     assert session.scalars(select(RaceResult.number)).all() == ["1"]
+
+
+def _race(round_number, name):
+    return {"round": str(round_number), "raceName": name, "date": f"2023-0{round_number}-01",
+            "Circuit": {"circuitId": name.lower(), "circuitName": f"{name} Circuit"}}
+
+
+class RenumberedJolpica(FakeJolpica):
+    """A season whose race list can change between imports, as after a cancellation."""
+
+    def __init__(self, races, with_results=True):
+        self.race_list = races
+        self.with_results = with_results
+
+    def races(self, season):
+        return self.race_list
+
+    def results(self, season):
+        return super().results(season) if self.with_results else []
+
+
+def _stored_rounds(session):
+    return session.execute(select(Race.round, Race.name).order_by(Race.round)).all()
+
+
+def test_a_round_jolpica_no_longer_lists_is_deleted():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    client = RenumberedJolpica([_race(1, "Bahrain"), _race(2, "Imola"), _race(3, "Monaco")])
+    Importer(session, client).import_season(2023)
+
+    # Imola is cancelled: Jolpica drops it and Monaco becomes round 2.
+    client.race_list = [_race(1, "Bahrain"), _race(2, "Monaco")]
+    Importer(session, client).import_season(2023)
+
+    assert _stored_rounds(session) == [(1, "Bahrain"), (2, "Monaco")]
+
+
+def test_an_empty_race_list_deletes_nothing():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    client = RenumberedJolpica([_race(1, "Bahrain"), _race(2, "Imola")])
+    Importer(session, client).import_season(2023)
+
+    client.race_list, client.with_results = [], False
+    Importer(session, client).import_season(2023)
+
+    assert _stored_rounds(session) == [(1, "Bahrain"), (2, "Imola")]
+
+
+def test_a_dropped_round_with_saved_results_is_kept():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    client = RenumberedJolpica([_race(1, "Bahrain"), _race(2, "Imola")])
+    Importer(session, client).import_season(2023)
+
+    client.race_list, client.with_results = [_race(2, "Imola")], False
+    Importer(session, client).import_season(2023)
+
+    assert _stored_rounds(session) == [(1, "Bahrain"), (2, "Imola")]
+    assert session.scalar(select(func.count()).select_from(RaceResult)) == 1
