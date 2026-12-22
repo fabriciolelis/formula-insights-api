@@ -83,6 +83,7 @@ class JolpicaClient:
         Raises:
             UpstreamDataError: If pages are missing or totals are inconsistent.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         return [
             race
@@ -106,6 +107,7 @@ class JolpicaClient:
             UpstreamDataError: If pages are missing or the row count does not
                 match the reported total.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         races_by_round: dict[str, dict] = {}
         pages = self._pages(f"{season}/results.json", "result", "results", count_results)
@@ -138,6 +140,7 @@ class JolpicaClient:
                 changes during pagination, or the standings are for another
                 round than the one asked for.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         if round_number is None:
             return self._paginate_standings(f"{season}/driverStandings.json", "DriverStandings")
@@ -166,6 +169,7 @@ class JolpicaClient:
             UpstreamDataError: If pages are missing, totals change, or the round
                 changes during pagination.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         return self._paginate_standings(
             f"{season}/constructorStandings.json", "ConstructorStandings"
@@ -226,11 +230,13 @@ class JolpicaClient:
         """Wait for the limiter, then send one GET request identifying this application (ADR-002).
 
         A `429` is retried as the class describes. Returns the JSON body;
-        raises `httpx.HTTPStatusError` for an error status that is not retried.
+        raises `httpx.HTTPStatusError` for an error status that is not retried,
+        and `RuntimeError` if the limiter refuses a slot instead of waiting.
         """
         headers = {"User-Agent": "formula-insights-api/0.1 (portfolio project)"}
         for attempt in range(MAX_RETRIES + 1):
-            self.limiter.try_acquire("jolpica")
+            if not self.limiter.try_acquire("jolpica", blocking=True):
+                raise RuntimeError("rate limiter refused a request")
             with httpx.Client(timeout=30, headers=headers) as client:
                 response = client.get(f"{self.base_url}/{path}", params=params)
             if response.status_code != 429 or attempt == MAX_RETRIES:

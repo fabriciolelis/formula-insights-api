@@ -10,12 +10,23 @@ from tests.fixtures.jolpica.record import fixture_path
 
 
 class RecordingLimiter:
-    """Stands in for the pyrate-limiter Limiter: counts acquisitions, never waits."""
+    """Stands in for the pyrate-limiter Limiter: counts acquisitions, never waits.
 
-    def __init__(self) -> None:
+    It records the `blocking` argument of each call in `blocking_args`
+    (`"default"` when the caller leaves it out), and says no to every
+    call when built with `refuse=True`.
+    """
+
+    def __init__(self, refuse: bool = False) -> None:
         self.acquired = 0
+        self.blocking_args: list[object] = []
+        self.refuse = refuse
 
-    def try_acquire(self, name: str = "pyrate", weight: int = 1, **_: object) -> bool:
+    def try_acquire(self, name: str = "pyrate", weight: int = 1,
+                    blocking: object = "default", **_: object) -> bool:
+        self.blocking_args.append(blocking)
+        if self.refuse:
+            return False
         self.acquired += weight
         return True
 
@@ -75,6 +86,28 @@ def test_every_request_waits_for_the_shared_limiter(jolpica_http):
 
     assert requests_per_season > 4  # results span several pages
     assert limiter.acquired == len(sent) == 2 * requests_per_season
+
+
+def test_every_request_asks_the_limiter_to_wait_for_a_slot(jolpica_http):
+    handler, sent = answers()
+    jolpica_http(handler)
+    limiter = RecordingLimiter()
+
+    read_season(JolpicaClient(base_url="https://example.test", limiter=limiter), 2024)
+
+    assert len(limiter.blocking_args) == len(sent)
+    assert set(limiter.blocking_args) == {True}, "a call relied on the limiter's default"
+
+
+def test_a_refused_limiter_stops_the_read_before_any_request(jolpica_http):
+    handler, sent = answers()
+    jolpica_http(handler)
+    client = JolpicaClient(base_url="https://example.test", limiter=RecordingLimiter(refuse=True))
+
+    with pytest.raises(RuntimeError, match="rate limiter refused a request"):
+        client.races(2024)
+
+    assert sent == []
 
 
 class RecordingSleep:
