@@ -368,7 +368,7 @@ uv run pytest
 On macOS or Linux:
 
 ```bash
-docker compose exec postgres createdb -U formula_insights formula_insights_test
+docker compose exec -T postgres createdb -U formula_insights formula_insights_test
 export TEST_DATABASE_URL="postgresql+psycopg://formula_insights:formula_insights@localhost:5432/formula_insights_test"
 uv run pytest
 ```
