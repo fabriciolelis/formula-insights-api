@@ -91,6 +91,7 @@ class Importer:
             )
             for result in result_payload["Results"]:
                 counts["results"] += self._upsert_result(race, result)
+        self._delete_unlisted_races(season, list(races))
 
         # Results are saved even if the standings below cannot be updated.
         self.session.commit()
@@ -209,6 +210,24 @@ class Importer:
             )
         )
         return created
+
+    def _delete_unlisted_races(self, season: int, listed_rounds: list[int]) -> None:
+        """Delete this season's races whose round Jolpica no longer lists.
+
+        When a race is cancelled, Jolpica can drop it and renumber the later
+        rounds, which leaves the old last round behind as a phantom race. An
+        empty list deletes nothing, so a blank answer cannot wipe a season,
+        and a race with saved results is kept, so results are never lost.
+        """
+        if not listed_rounds:
+            return
+        self.session.execute(
+            delete(Race).where(
+                Race.season == season,
+                Race.round.not_in(listed_rounds),
+                ~exists().where(RaceResult.race_id == Race.id),
+            )
+        )
 
     def _has_standings(
         self, model: type[DriverStanding | ConstructorStanding], season: int
