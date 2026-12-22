@@ -101,7 +101,7 @@ The Sprint 1 vertical slice runs without AWS or Kubernetes. It starts a local
 PostgreSQL database, imports one historical season from Jolpica, and serves the
 documented read endpoints.
 
-```powershell
+```shell
 docker compose up -d postgres
 uv sync --extra dev
 uv run alembic upgrade head
@@ -119,8 +119,8 @@ reads a `.env` file:
 | `JOLPICA_BASE_URL` | `https://api.jolpi.ca/ergast/f1` |
 
 To use another database, set the variable in the shell before running the
-commands, for example `$env:DATABASE_URL = "postgresql+psycopg://..."` in
-PowerShell.
+commands. In PowerShell, use `$env:DATABASE_URL = "postgresql+psycopg://..."`.
+On macOS or Linux, use `export DATABASE_URL="postgresql+psycopg://..."`.
 
 The API is then available at `http://localhost:8000`; interactive endpoint
 documentation is at `/docs`. Re-running `uv run python -m app.cli 2024` is safe: the
@@ -129,7 +129,7 @@ importer updates existing rows rather than creating duplicates.
 To import several seasons, such as a historical backfill, pass an inclusive
 range in one command:
 
-```powershell
+```shell
 uv run python -m app.cli 1950 2024
 ```
 
@@ -163,7 +163,7 @@ To import the season of the current calendar year in UTC, as the daily import
 does, pass `current` instead of a year. It takes no last season, so the same
 scheduled command works every year:
 
-```powershell
+```shell
 uv run python -m app.cli current
 ```
 
@@ -174,7 +174,7 @@ amendment of 2026-12-09).
 `--summary FILE` also writes the summary line's fields to FILE as JSON, so
 scripts read named fields instead of parsing the log:
 
-```powershell
+```shell
 uv run python -m app.cli 2023 2024 --summary import-summary.json
 ```
 
@@ -222,7 +222,7 @@ The public site for portfolio visitors (ADR-010) is static HTML rendered from
 the API's endpoints by the `web` package. With the API running, render it into
 a directory; every page shows the date of the data:
 
-```powershell
+```shell
 uv sync --extra dev --extra web
 uv run python -m web --api-url http://localhost:8000 --out site --data-date 2026-11-28T07:12:00Z
 ```
@@ -245,7 +245,7 @@ surnames stay whole on one line, and axe-core (fetched from npm and checked
 against its pinned integrity) must find no WCAG 2.2 AA violation. CI runs them;
 locally they are skipped until you install the browser:
 
-```powershell
+```shell
 uv sync --extra dev --extra web --extra browser
 uv run playwright install chromium
 uv run pytest tests/test_site_browser.py
@@ -322,7 +322,7 @@ The schema is managed with [Alembic](https://alembic.sqlalchemy.org/)
 migrations in `migrations/` (ADR-007). Apply them before starting the API or
 importing:
 
-```powershell
+```shell
 uv run alembic upgrade head
 ```
 
@@ -334,7 +334,7 @@ previous release keeps working after a rollback.
 **Existing local databases.** A database created before migrations were
 adopted has the tables but no migration history. Recreate it and import again:
 
-```powershell
+```shell
 docker compose down --volumes
 docker compose up -d postgres
 uv run alembic upgrade head
@@ -344,7 +344,7 @@ uv run python -m app.cli 2024
 **Adding a migration.** Change the models, then generate a migration and
 review it before committing; autogenerate misses some changes, such as renames:
 
-```powershell
+```shell
 uv run alembic revision --autogenerate -m "add fastest lap to race results"
 ```
 
@@ -360,7 +360,7 @@ updated lockfile.
 
 Run the first automated check with:
 
-```powershell
+```shell
 uv run pytest
 uv run ruff check .
 ```
@@ -369,11 +369,21 @@ Tests use recorded Jolpica responses in `tests/fixtures/jolpica`, so they run
 offline. The PostgreSQL end-to-end test runs only when `TEST_DATABASE_URL` is
 set (in CI it always runs, and fails if the URL is missing). It works in a
 throwaway schema that it drops afterwards. Use a separate test database so an
-interrupted run never leaves anything in your development data:
+interrupted run never leaves anything in your development data.
+
+On Windows PowerShell:
 
 ```powershell
 docker compose exec -T postgres createdb -U formula_insights formula_insights_test
 $env:TEST_DATABASE_URL = "postgresql+psycopg://formula_insights:formula_insights@localhost:5432/formula_insights_test"
+uv run pytest
+```
+
+On macOS or Linux:
+
+```bash
+docker compose exec -T postgres createdb -U formula_insights formula_insights_test
+export TEST_DATABASE_URL="postgresql+psycopg://formula_insights:formula_insights@localhost:5432/formula_insights_test"
 uv run pytest
 ```
 
@@ -388,7 +398,7 @@ Static analysis uses [Semgrep](https://semgrep.dev/) with the `p/python` and
 `p/secrets` rulesets; CI fails on ERROR-severity findings. To run it locally,
 install it with `uv tool install semgrep`, then:
 
-```powershell
+```shell
 semgrep scan --config p/python --config p/secrets --metrics off
 ```
 
@@ -429,7 +439,7 @@ next to the image in GHCR:
 
 To verify an image before using it:
 
-```powershell
+```shell
 gh attestation verify oci://ghcr.io/fabriciolelis/formula-insights-api:<commit-sha> --owner fabriciolelis
 gh attestation verify oci://ghcr.io/fabriciolelis/formula-insights-api:<commit-sha> --owner fabriciolelis --predicate-type https://cyclonedx.org/bom
 ```
