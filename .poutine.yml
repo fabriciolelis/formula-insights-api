@@ -1,0 +1,7 @@
+# Findings accepted after review. Each entry says why.
+skip:
+  # mikepenz/action-junit-report: unverified creator, accepted 2026-12-22.
+  # Widely used, pinned by commit SHA, and runs with contents: read only.
+  - rule: github_action_from_unverified_creator_used
+    purl:
+      - pkg:githubactions/mikepenz/action-junit-report
