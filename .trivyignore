@@ -1,67 +1,48 @@
 # Accepted base-image vulnerabilities (python:3.12-slim, Debian 13).
 # Accepted 2026-10-17: HIGH severity, no fixed Debian package available, and
 # the affected tools are not used by the API process at runtime.
-# Each entry expires on 2027-01-15; review it then or when a fix ships.
-
+# Rechecked 2026-12-22 against the 2026-12-19 base image: every entry below
+# still has no fixed Debian package, and each reason still holds.
+# Each entry expires on 2027-04-15; review it then or when a fix ships.
 # util-linux: mount, login, nsenter and related libraries
-CVE-2026-76642 exp:2027-01-15
-CVE-2026-78408 exp:2027-01-15
-CVE-2026-78409 exp:2027-01-15
-CVE-2026-78410 exp:2027-01-15
-
+CVE-2026-76642 exp:2027-04-15
+CVE-2026-78408 exp:2027-04-15
+CVE-2026-78409 exp:2027-04-15
+CVE-2026-78410 exp:2027-04-15
 # acl: libacl1
-CVE-2026-54369 exp:2027-01-15
-
+CVE-2026-54369 exp:2027-04-15
 # ncurses: libncursesw6, libtinfo6, ncurses-base, ncurses-bin
-CVE-2025-69720 exp:2027-01-15
-
+CVE-2025-69720 exp:2027-04-15
 # systemd: systemd-homed (libsystemd0, libudev1)
-CVE-2026-16742 exp:2027-01-15
-
+CVE-2026-16742 exp:2027-04-15
 # perl-base: Archive::Tar (Debian status: fix deferred)
-CVE-2026-9538 exp:2027-01-15
-
+CVE-2026-9538 exp:2027-04-15
 # sqlite: libsqlite3-0 (accepted 2026-11-08). No fixed Debian package; the image
 # only talks to PostgreSQL, and SQLite is used by the tests, which are not in it.
-CVE-2026-119373 exp:2027-01-15
-CVE-2026-119374 exp:2027-01-15
-CVE-2026-119379 exp:2027-01-15
-
-# openssl: libssl3t64, openssl, openssl-provider-legacy (accepted 2026-11-22).
-# No fixed Debian package; the flaw is in QUIC stream handling, and the API
-# uses no QUIC: uvicorn serves plain HTTP/1.1 in the cluster, and PostgreSQL
-# connections use TLS over TCP.
-CVE-2026-124709 exp:2027-01-15
-
-# openssl: libssl3t64, openssl, openssl-provider-legacy (accepted 2026-11-28).
-# No fixed Debian package (fix deferred); a denial of service through unbounded
-# QUIC frames, and the API uses no QUIC, as for CVE-2026-124709 above.
-CVE-2026-107494 exp:2027-01-15
-
+CVE-2026-119373 exp:2027-04-15
+CVE-2026-119374 exp:2027-04-15
+CVE-2026-119379 exp:2027-04-15
 # dpkg (accepted 2026-12-15).
 # No fixed Debian package; the flaw is a symlink traversal when unpacking
 # quilt-format source packages, and the API container never unpacks Debian
 # source packages at runtime.
-CVE-2026-91094 exp:2027-01-15
-
+CVE-2026-91094 exp:2027-04-15
 # sqlite: libsqlite3-0 (accepted 2026-12-16).
 # No fixed Debian package (no-dsa, minor issue); the flaw is in the sqlite3
 # shell's .recover command, which writes planted dot-commands that run when its
 # output is piped back into the shell. The image has no sqlite3 shell, and the
 # API stores its data in PostgreSQL.
-CVE-2026-119586 exp:2027-01-15
-
+CVE-2026-119586 exp:2027-04-15
 # sqlite: libsqlite3-0 (accepted 2026-12-19).
 # No fixed Debian package; both flaws are heap buffer overflows in the FTS5
 # full-text search extension, reached only through crafted FTS5 queries. The
 # API code never opens a SQLite database (only the tests do, and they are not
 # in the image), and the API stores its data in PostgreSQL.
-CVE-2026-154739 exp:2027-01-15
-CVE-2026-154740 exp:2027-01-15
-
+CVE-2026-154739 exp:2027-04-15
+CVE-2026-154740 exp:2027-04-15
 # glibc: libc6, libc-bin (accepted 2026-12-22).
 # No fixed Debian package yet; the overflow is in glibc's iconv character
 # conversion. In the image only OS tools (bash, tar, diff, iconv) call
 # iconv_open; Python, its extensions and libpq do not, and the API never
 # runs those tools on untrusted input.
-CVE-2026-146838 exp:2027-01-15
+CVE-2026-146838 exp:2027-04-15
