@@ -137,8 +137,18 @@ def main(argv: list[str] | None = None) -> None:
     client = JolpicaClient()
     run.client = client
     for season in arguments.seasons:
-        with SessionLocal() as session:
-            outcome = Importer(session, client).import_season(season)
+        try:
+            with SessionLocal() as session:
+                outcome = Importer(session, client).import_season(season)
+        except Exception as error:
+            # The summary line must end every import, even on a bug or a
+            # surprise from Jolpica or the database (platform-docs#10). The
+            # traceback goes to its own log line, as the summary keeps only the
+            # error's repr.
+            logger.exception(
+                "Unexpected error importing season %s", season, extra={"season": season}
+            )
+            fail(run, season, f"unexpected error: {error!r}")
         if outcome.status == "failed":
             fail(run, season, outcome.reason)
         run.log_season(season, outcome.counts)

@@ -328,3 +328,25 @@ def test_summary_option_is_parsed_alongside_seasons():
 
     assert arguments.seasons == range(2026, 2027)
     assert arguments.summary == "out.json"
+
+
+def test_unexpected_error_still_ends_with_a_summary_line_and_file(jolpica, capsys, tmp_path):
+    jolpica.failures = {2024: KeyError("MRData")}
+    summary_file = tmp_path / "summary.json"
+
+    assert exit_code(["2023", "2025", "--summary", str(summary_file)]) == 1
+
+    output = capsys.readouterr()
+    summary = summary_line(output.out)
+    assert summary["outcome"] == "failure"
+    assert summary["failed_season"] == 2024
+    assert summary["seasons_imported"] == 1
+    assert summary["reason"] == "unexpected error: KeyError('MRData')"
+    assert json.loads(summary_file.read_text())["reason"] == summary["reason"]
+    assert output.err.startswith("Import of season 2024 failed: unexpected error:")
+    records = json_lines(output.out)
+    [error] = [record for record in records if record["level"] == "ERROR"]
+    assert error["season"] == 2024
+    assert "Traceback" in error["exception"]
+    assert "KeyError: 'MRData'" in error["exception"]
+    assert records[-1] == summary
