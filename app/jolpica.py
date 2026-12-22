@@ -226,11 +226,13 @@ class JolpicaClient:
         """Wait for the limiter, then send one GET request identifying this application (ADR-002).
 
         A `429` is retried as the class describes. Returns the JSON body;
-        raises `httpx.HTTPStatusError` for an error status that is not retried.
+        raises `httpx.HTTPStatusError` for an error status that is not retried,
+        and `RuntimeError` if the limiter refuses a slot instead of waiting.
         """
         headers = {"User-Agent": "formula-insights-api/0.1 (portfolio project)"}
         for attempt in range(MAX_RETRIES + 1):
-            self.limiter.try_acquire("jolpica")
+            if not self.limiter.try_acquire("jolpica", blocking=True):
+                raise RuntimeError("rate limiter refused a request")
             with httpx.Client(timeout=30, headers=headers) as client:
                 response = client.get(f"{self.base_url}/{path}", params=params)
             if response.status_code != 429 or attempt == MAX_RETRIES:
