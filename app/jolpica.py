@@ -83,6 +83,7 @@ class JolpicaClient:
         Raises:
             UpstreamDataError: If pages are missing or totals are inconsistent.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         return [
             race
@@ -106,6 +107,7 @@ class JolpicaClient:
             UpstreamDataError: If pages are missing or the row count does not
                 match the reported total.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         races_by_round: dict[str, dict] = {}
         pages = self._pages(f"{season}/results.json", "result", "results", count_results)
@@ -138,6 +140,7 @@ class JolpicaClient:
                 changes during pagination, or the standings are for another
                 round than the one asked for.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         if round_number is None:
             return self._paginate_standings(f"{season}/driverStandings.json", "DriverStandings")
@@ -166,6 +169,7 @@ class JolpicaClient:
             UpstreamDataError: If pages are missing, totals change, or the round
                 changes during pagination.
             httpx.HTTPError: If a request fails.
+            RuntimeError: If the rate limiter refuses a request instead of waiting.
         """
         return self._paginate_standings(
             f"{season}/constructorStandings.json", "ConstructorStandings"

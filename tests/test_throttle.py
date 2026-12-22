@@ -12,18 +12,19 @@ from tests.fixtures.jolpica.record import fixture_path
 class RecordingLimiter:
     """Stands in for the pyrate-limiter Limiter: counts acquisitions, never waits.
 
-    It records the `blocking` argument of each call, and says no to every
+    It records the `blocking` argument of each call in `blocking_args`
+    (`"default"` when the caller leaves it out), and says no to every
     call when built with `refuse=True`.
     """
 
     def __init__(self, refuse: bool = False) -> None:
         self.acquired = 0
-        self.blocking: list[object] = []
+        self.blocking_args: list[object] = []
         self.refuse = refuse
 
     def try_acquire(self, name: str = "pyrate", weight: int = 1,
                     blocking: object = "default", **_: object) -> bool:
-        self.blocking.append(blocking)
+        self.blocking_args.append(blocking)
         if self.refuse:
             return False
         self.acquired += weight
@@ -88,18 +89,19 @@ def test_every_request_waits_for_the_shared_limiter(jolpica_http):
 
 
 def test_every_request_asks_the_limiter_to_wait_for_a_slot(jolpica_http):
-    jolpica_http(recorded_response)
+    handler, sent = answers()
+    jolpica_http(handler)
     limiter = RecordingLimiter()
 
     read_season(JolpicaClient(base_url="https://example.test", limiter=limiter), 2024)
 
-    assert len(limiter.blocking) > 4
-    assert set(limiter.blocking) == {True}, "a call relied on the limiter's default"
+    assert len(limiter.blocking_args) == len(sent)
+    assert set(limiter.blocking_args) == {True}, "a call relied on the limiter's default"
 
 
 def test_a_refused_limiter_stops_the_read_before_any_request(jolpica_http):
-    sent: list[httpx.Request] = []
-    jolpica_http(lambda request: sent.append(request) or recorded_response(request))
+    handler, sent = answers()
+    jolpica_http(handler)
     client = JolpicaClient(base_url="https://example.test", limiter=RecordingLimiter(refuse=True))
 
     with pytest.raises(RuntimeError, match="rate limiter refused a request"):
