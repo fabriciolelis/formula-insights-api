@@ -107,7 +107,7 @@ def test_results_imported_before_car_numbers_are_claimed_not_duplicated():
 
 
 def _race(round_number, name):
-    return {"round": str(round_number), "raceName": name, "date": f"2023-0{round_number}-01",
+    return {"round": str(round_number), "raceName": name, "date": f"2023-{round_number:02d}-01",
             "Circuit": {"circuitId": name.lower(), "circuitName": f"{name} Circuit"}}
 
 
@@ -125,7 +125,7 @@ class RenumberedJolpica(FakeJolpica):
         return super().results(season) if self.with_results else []
 
 
-def _stored_rounds(session):
+def _stored_races(session):
     return session.execute(select(Race.round, Race.name).order_by(Race.round)).all()
 
 
@@ -140,7 +140,7 @@ def test_a_round_jolpica_no_longer_lists_is_deleted():
     client.race_list = [_race(1, "Bahrain"), _race(2, "Monaco")]
     Importer(session, client).import_season(2023)
 
-    assert _stored_rounds(session) == [(1, "Bahrain"), (2, "Monaco")]
+    assert _stored_races(session) == [(1, "Bahrain"), (2, "Monaco")]
 
 
 def test_an_empty_race_list_deletes_nothing():
@@ -153,7 +153,7 @@ def test_an_empty_race_list_deletes_nothing():
     client.race_list, client.with_results = [], False
     Importer(session, client).import_season(2023)
 
-    assert _stored_rounds(session) == [(1, "Bahrain"), (2, "Imola")]
+    assert _stored_races(session) == [(1, "Bahrain"), (2, "Imola")]
 
 
 def test_a_dropped_round_with_saved_results_is_kept():
@@ -166,5 +166,5 @@ def test_a_dropped_round_with_saved_results_is_kept():
     client.race_list, client.with_results = [_race(2, "Imola")], False
     Importer(session, client).import_season(2023)
 
-    assert _stored_rounds(session) == [(1, "Bahrain"), (2, "Imola")]
+    assert _stored_races(session) == [(1, "Bahrain"), (2, "Imola")]
     assert session.scalar(select(func.count()).select_from(RaceResult)) == 1
