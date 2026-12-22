@@ -58,3 +58,10 @@ CVE-2026-119586 exp:2027-01-15
 # in the image), and the API stores its data in PostgreSQL.
 CVE-2026-154739 exp:2027-01-15
 CVE-2026-154740 exp:2027-01-15
+
+# glibc: libc6, libc-bin (accepted 2026-12-22).
+# No fixed Debian package yet; the overflow is in glibc's iconv character
+# conversion. In the image only OS tools (bash, tar, diff, iconv) call
+# iconv_open; Python, its extensions and libpq do not, and the API never
+# runs those tools on untrusted input.
+CVE-2026-146838 exp:2027-01-15
