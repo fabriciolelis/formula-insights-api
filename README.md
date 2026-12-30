@@ -294,15 +294,27 @@ changes on `main`.
 
 Each publication of the public site restores a dump of every season from 1950
 instead of importing them again (ADR-010). The **Historical data dump**
-workflow renews it by hand: it imports the seasons with the image the `local`
-environment runs, dumps the database in PostgreSQL's custom format, restores
+workflow renews it by hand, with the image the `local` environment runs. By
+default the dump is incremental: it restores the latest `data-*` Release and
+imports only from that Release's last season to the current one. With the
+`full` input it imports every season again, from 1950 into an empty database,
+which takes over three hours. An incremental dump stops if the image's
+migrations change the schema of the Release, because the older seasons would
+lack the new data; run a full dump then. The sprint close runbook in
+`platform-docs` says when else to choose one.
+
+The workflow then dumps the database in PostgreSQL's custom format, restores
 the dump into an empty database and checks that the API serves it, and only
-then creates a `data-YYYY-MM-DD` Release with the dump (not marked as latest).
-A run with a partial season range is a test: it keeps the dump as a 7-day
-artifact and creates no Release. The same steps run locally with Docker:
+then creates a `data-YYYY-MM-DD` Release with the dump (not marked as latest;
+a second one on the same day ends in `-2`). The Release's title and notes state
+the kind of dump. A run with a season range is a test from an empty database:
+it keeps the dump as a 7-day artifact and creates no Release, like any run
+outside `main`. The same steps run locally with Docker, the second command on
+top of a previous dump:
 
 ```shell
 scripts/data-dump.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> 2023 2024 test.dump
+scripts/data-dump.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> 2026 2026 new.dump formula-insights-1950-2026.dump
 ```
 
 To compare two dumps, for example a renewed one with the previous Release,

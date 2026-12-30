@@ -76,13 +76,15 @@ jobs:
         run: python -m pip install uv==0.13.1
 
       # The newest data-* Release holds every season from 1950 (ADR-010, #44).
+      # publishedAt, not createdAt: GitHub sets createdAt to the date of the
+      # tagged commit, which two dumps can share (#131).
       - name: Download the historical data dump
         id: dump
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag=$(gh release list --limit 100 --json tagName,createdAt             --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | last | .tagName // empty')
+          tag=$(gh release list --limit 100 --json tagName,publishedAt             --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.publishedAt) | last | .tagName // empty')
           if [ -z "$tag" ]; then
             echo "::error::No data-* Release with a historical data dump."
             exit 1

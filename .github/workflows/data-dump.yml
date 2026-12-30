@@ -1,18 +1,25 @@
 name: Historical data dump
 
 # Renews the historical data dump that each publication restores (ADR-010).
-# Run by hand after a backfill or a re-import is due. Only the full range,
-# 1950 to the current season, creates a Release; a partial range is a test run
-# and keeps its dump as a short-lived artifact.
+# Run by hand. By default the dump is incremental: it starts from the latest
+# data-* Release and imports from that Release's last season. A full dump
+# imports every season again, which takes hours; platform-docs
+# runbooks/sprint-close.md says when it is needed. Both create a Release. A
+# season range is a test: it, and any run outside main, only keeps its dump as
+# a short-lived artifact.
 on:
   workflow_dispatch:
     inputs:
+      full:
+        description: Full dump — import every season again (over 3 hours)
+        type: boolean
+        default: false
       first_season:
-        description: First season to import
-        default: "1950"
-        required: true
+        description: Test only — first season of a range (creates no Release)
+        default: ""
+        required: false
       last_season:
-        description: Last season to import (empty for the current season)
+        description: Test only — last season of the range (empty for the current season)
         default: ""
         required: false
 
@@ -35,10 +42,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     outputs:
-      full: ${{ steps.range.outputs.full }}
-      file: ${{ steps.range.outputs.file }}
-      first: ${{ steps.range.outputs.first }}
-      last: ${{ steps.range.outputs.last }}
+      kind: ${{ steps.plan.outputs.kind }}
+      description: ${{ steps.plan.outputs.description }}
+      file: ${{ steps.plan.outputs.file }}
+      first: ${{ steps.plan.outputs.first }}
+      last: ${{ steps.plan.outputs.last }}
       image: ${{ steps.image.outputs.image }}
     steps:
       - name: Check out repository
@@ -46,28 +54,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the season range
-        id: range
+      - name: Decide what to import
+        id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FULL: ${{ inputs.full }}
           FIRST: ${{ inputs.first_season }}
           LAST: ${{ inputs.last_season }}
-        run: |
-          current=$(date -u +%Y)
-          last=${LAST:-$current}
-          if ! [[ "$FIRST" =~ ^[0-9]{4}$ && "$last" =~ ^[0-9]{4}$ ]] \
-            || (( FIRST < 1950 || last > current || FIRST > last )); then
-            echo "::error::Seasons must be years with 1950 <= first <= last <= $current."
-            exit 1
-          fi
-          full=false
-          if (( FIRST == 1950 && last == current )); then full=true; fi
-          {
-            echo "first=$FIRST"
-            echo "last=$last"
-            echo "full=$full"
-            echo "file=formula-insights-$FIRST-$last.dump"
-          } >> "$GITHUB_OUTPUT"
-          echo "Seasons $FIRST to $last; creates a Release: $full"
+        run: scripts/plan-data-dump.sh "$FULL" "$FIRST" "$LAST" | tee -a "$GITHUB_OUTPUT"
 
       - name: Read the image the local environment runs
         id: image
@@ -85,25 +80,27 @@ jobs:
       - name: Import, dump and verify
         env:
           IMAGE: ${{ steps.image.outputs.image }}
-          FIRST: ${{ steps.range.outputs.first }}
-          LAST: ${{ steps.range.outputs.last }}
-          FILE: ${{ steps.range.outputs.file }}
+          KIND: ${{ steps.plan.outputs.description }}
+          FIRST: ${{ steps.plan.outputs.first }}
+          LAST: ${{ steps.plan.outputs.last }}
+          FILE: ${{ steps.plan.outputs.file }}
+          BASE: ${{ steps.plan.outputs.base }}
         run: |
           docker pull --quiet "$IMAGE"
-          scripts/data-dump.sh "$IMAGE" "$FIRST" "$LAST" "$FILE"
+          scripts/data-dump.sh "$IMAGE" "$FIRST" "$LAST" "$FILE" ${BASE:+"$BASE"}
 
       - name: Keep the dump
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: data-dump
-          path: ${{ steps.range.outputs.file }}
+          path: ${{ steps.plan.outputs.file }}
           retention-days: 7
           if-no-files-found: error
 
   release:
     name: Create the Release
     needs: dump
-    if: needs.dump.outputs.full == 'true'
+    if: needs.dump.outputs.kind != 'test' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -118,15 +115,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           FILE: ${{ needs.dump.outputs.file }}
+          KIND: ${{ needs.dump.outputs.kind }}
+          DESCRIPTION: ${{ needs.dump.outputs.description }}
           FIRST: ${{ needs.dump.outputs.first }}
           LAST: ${{ needs.dump.outputs.last }}
           IMAGE: ${{ needs.dump.outputs.image }}
         run: |
-          tag=data-$(date -u +%F)
+          date=$(date -u +%F)
+          # A second dump on one day gets a counter: data-2027-01-16-2.
+          tag=data-$date
+          count=1
+          while gh release view "$tag" > /dev/null 2>&1; do
+            count=$((count + 1))
+            tag=data-$date-$count
+          done
           cat > notes.md <<EOF
-          Historical Formula 1 data, seasons $FIRST to $LAST, as a PostgreSQL 16 dump in custom format.
+          Historical Formula 1 data, seasons 1950 to $LAST, as a PostgreSQL 16 dump in custom format.
           Each publication of the public site restores it (ADR-010).
 
+          - **Kind of dump:** $DESCRIPTION. Seasons imported: $FIRST to $LAST.
           - **Source:** [Jolpica F1](https://github.com/jolpica/jolpica-f1).
           - **Licence:** the data is published under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), as Jolpica publishes it.
           - **Made with:** \`$IMAGE\`, the image the \`local\` environment ran. The dump includes its schema; a later image applies its own migrations after the restore.
@@ -138,5 +145,5 @@ jobs:
           \`\`\`
           EOF
           gh release create "$tag" "$FILE" --latest=false \
-            --title "Historical data $(date -u +%F)" --notes-file notes.md
+            --title "Historical data $date ($KIND)" --notes-file notes.md
           echo "Release: [\`$tag\`]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
