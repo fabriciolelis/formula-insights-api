@@ -309,8 +309,8 @@ then creates a `data-YYYY-MM-DD` Release with the dump (not marked as latest;
 a second one on the same day ends in `-2`). The Release's title and notes state
 the kind of dump. A run with a season range is a test from an empty database:
 it keeps the dump as a 7-day artifact and creates no Release, like any run
-outside `main`. The same steps run locally with Docker, the second command on
-top of a previous dump:
+outside `main`. The same steps run locally with Docker and jq, the second
+command on top of a previous dump:
 
 ```shell
 scripts/data-dump.sh ghcr.io/fabriciolelis/formula-insights-api:<tag> 2023 2024 test.dump

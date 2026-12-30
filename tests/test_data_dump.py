@@ -24,8 +24,14 @@ case "$call" in
   *pg_dump*) echo "new dump" ;;
   *app.cli*)
     summary_dir=$(sed -n 's/.*--volume \\([^ :]*\\):.*/\\1/p' <<< "$call")
-    echo '{"counts": {"races": 1, "results": 20}, "rate_limit_retries": 0}' \\
-      > "$summary_dir/import.json"
+    file=$summary_dir/$(sed -n 's/.*--summary \\/summary\\/\\([^ ]*\\).*/\\1/p' <<< "$call")
+    # The import's exit code is the next one in IMPORT_EXITS, then 0.
+    status=$(cut -d ' ' -f "$(grep -c app.cli "$DOCKER_CALLS")" <<< "$IMPORT_EXITS")
+    partial='[]'
+    if [ "$status" = 3 ]; then partial='[{"season": 2026, "reason": "timeout"}]'; fi
+    echo '{"counts": {"races": 1, "results": 20}, "rate_limit_retries": 1,' \\
+      "\\"partial_seasons\\": $partial}" > "$file"
+    exit "${status:-0}"
     ;;
 esac
 """
@@ -43,9 +49,10 @@ def output(tmp_path) -> Path:
     return tmp_path / "new.dump"
 
 
-def data_dump(tmp_path, *args, dump_revision="0005", **env):
-    """Runs the script for IMAGE, whose migrations end at 0005; returns the
-    result, the docker calls and the job summary."""
+def data_dump(tmp_path, *args, dump_revision="0005", import_exits=(0,), **env):
+    """Runs the script for IMAGE, whose migrations end at 0005, with the exit
+    code of each import in turn; returns the result, the docker calls and the
+    job summary."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     docker = bin_dir / "docker"
@@ -64,6 +71,8 @@ def data_dump(tmp_path, *args, dump_revision="0005", **env):
             "DOCKER_CALLS": str(calls),
             "IMAGE_REVISION": "0005",
             "DUMP_REVISION": dump_revision,
+            "IMPORT_EXITS": " ".join([*map(str, import_exits), *["0"] * 5]),
+            "RETRY_WAIT": "0",
             "GITHUB_STEP_SUMMARY": str(summary),
             **env,
         },
@@ -155,3 +164,31 @@ def test_refuses_a_missing_previous_dump_before_starting_anything(tmp_path, outp
     assert result.returncode != 0
     assert "missing.dump" in result.stderr
     assert calls == []
+
+
+@pytest.mark.parametrize("import_exits", [(3, 0), (3, 3, 0), (3, 1, 0)])
+def test_imports_only_the_partial_seasons_again(tmp_path, output, import_exits):
+    result, calls, summary = data_dump(tmp_path, 1950, 2027, output, import_exits=import_exits)
+
+    assert result.returncode == 0, result.stderr
+    imports = [call.split("app.cli ")[1].split(" --")[0] for call in calls if "app.cli" in call]
+    assert imports == ["1950 2027"] + ["2026"] * (len(import_exits) - 1)
+    assert f"| New races | {len(import_exits)} |" in summary  # the rows of every import
+
+
+def test_fails_when_a_season_is_still_partial_after_two_more_imports(tmp_path, output):
+    result, calls, _ = data_dump(tmp_path, 1950, 2027, output, import_exits=(3, 3, 3))
+
+    assert result.returncode != 0
+    assert "2026" in result.stderr
+    assert sum("app.cli" in call for call in calls) == 3
+    assert not any("pg_dump" in call for call in calls)
+    assert not output.exists()
+
+
+def test_a_failed_import_is_not_repeated(tmp_path, output):
+    result, calls, _ = data_dump(tmp_path, 1950, 2027, output, import_exits=(1,))
+
+    assert result.returncode == 1
+    assert sum("app.cli" in call for call in calls) == 1
+    assert not output.exists()

@@ -5,21 +5,22 @@
 #
 # With BASE_DUMP, a previous historical data dump, the dump is incremental: the
 # seasons before FIRST_SEASON come from it. Without it, the import starts from
-# an empty database. Runs with Docker only, so the workflow and a local check
-# run the same steps:
+# an empty database. Runs with Docker and jq only, so the workflow and a local
+# check run the same steps:
 #   1. start an empty PostgreSQL 16, restore BASE_DUMP into it when given, and
 #      apply IMAGE's migrations (ADR-007). When BASE_DUMP has another schema
 #      version, stop: its older seasons would lack what the new version stores,
 #      and only a full dump imports them again;
-#   2. import FIRST_SEASON..LAST_SEASON with IMAGE's importer, paced (ADR-006);
+#   2. import FIRST_SEASON..LAST_SEASON with IMAGE's importer, paced (ADR-006),
+#      and the seasons that end as partial imports again, up to twice;
 #   3. dump the database in PostgreSQL's custom format to OUTPUT_FILE;
 #   4. restore the dump into a second empty PostgreSQL, start IMAGE's API on it,
 #      and require races for the dump's first season (1950 when incremental), so
 #      a dump that cannot be served fails.
 # Any failure exits non-zero and leaves no dump behind. In GitHub Actions, a
-# summary of the import and the dump goes to the job summary (this needs jq);
-# the summary is best-effort and never fails a verified dump. KIND, when set,
-# describes the kind of dump there.
+# summary of the import and the dump goes to the job summary; it is best-effort
+# and never fails a verified dump. KIND, when set, describes the kind of dump
+# there.
 set -euo pipefail
 
 if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
@@ -42,6 +43,7 @@ POSTGRES_IMAGE=postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b86
 DB=formula_insights
 DB_USER=formula_insights
 DB_PASSWORD=formula_insights  # throwaway containers on a private network
+RETRY_WAIT=${RETRY_WAIT:-60}  # seconds before partial seasons are imported again
 run=data-dump-$$
 # The importer writes its summary here as JSON (--summary); the directory is
 # writable by the image's non-root user.
@@ -82,15 +84,25 @@ database_url() {
   echo "postgresql+psycopg://$DB_USER:$DB_PASSWORD@$1:5432/$DB"
 }
 
-# The importer's summary file holds the counts and the Jolpica 429 retries
+# import_seasons SUMMARY_FILE FIRST [LAST]: returns the importer's exit code,
+# 3 for a partial import (app/cli.py).
+import_seasons() {
+  local file=$1
+  shift
+  docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source")" \
+    --volume "$summary_dir:/summary" \
+    "$image" python -m app.cli "$@" --summary "/summary/$file"
+}
+
+# The importer's summary files hold the counts and the Jolpica 429 retries
 # (app/cli.py, --summary).
 write_summary() {
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] || return 0
   local counts retries
-  counts=$(jq -r '"| New races | \(.counts.races) |\n| New results | \(.counts.results) |"' \
-    "$summary_dir/import.json") \
+  counts=$(jq -rs '"| New races | \(map(.counts.races) | add) |\n| New results | \(map(.counts.results) | add) |"' \
+    "$summary_dir"/import-*.json) \
     || counts="| New rows | could not be read from the import summary |"
-  retries=$(jq -r '.rate_limit_retries' "$summary_dir/import.json") || retries="unknown"
+  retries=$(jq -s 'map(.rate_limit_retries) | add' "$summary_dir"/import-*.json) || retries="unknown"
   {
     echo "## Historical data dump"
     echo "| | |"
@@ -127,9 +139,33 @@ fi
 docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source")" \
   "$image" alembic upgrade head
 started=$(date +%s)
-docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source")" \
-  --volume "$summary_dir:/summary" \
-  "$image" python -m app.cli "$first" "$last" --summary /summary/import.json
+imported=0
+import_seasons import-0.json "$first" "$last" || imported=$?
+partial=()
+case "$imported" in
+  0) ;;
+  3)
+    seasons=$(jq -r '.partial_seasons[].season' "$summary_dir/import-0.json")
+    mapfile -t partial <<< "$seasons"
+    ;;
+  *) exit "$imported" ;;
+esac
+# A partial import lacks standings Jolpica did not give, often for one timeout;
+# importing the season again fetches only the rounds that are missing (ADR-006).
+for attempt in 1 2; do
+  [ "${#partial[@]}" -gt 0 ] || break
+  echo "Partial seasons: ${partial[*]}; importing them again in $RETRY_WAIT s"
+  sleep "$RETRY_WAIT"
+  still_partial=()
+  for season in "${partial[@]}"; do
+    import_seasons "import-$attempt-$season.json" "$season" || still_partial+=("$season")
+  done
+  partial=("${still_partial[@]}")
+done
+if [ "${#partial[@]}" -gt 0 ]; then
+  echo "::error::Still partial after two more imports: ${partial[*]}." >&2
+  exit 3
+fi
 seconds=$(( $(date +%s) - started ))
 echo "Import took $(( seconds / 60 )) minutes"
 echo "::endgroup::"
