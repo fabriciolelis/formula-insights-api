@@ -231,6 +231,10 @@ def cells(html: str, table_id: str) -> list[list[str]]:
     ]
 
 
+def plain_text(html: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
+
+
 def test_every_driver_with_a_result_has_a_page(site):
     pages = {path.parent.name for path in (site / "drivers").glob("*/index.html")}
     pages -= {"nationalities"}
@@ -256,8 +260,7 @@ def test_a_driver_page_lists_every_race_of_each_season(site):
 
     assert '<details id="season-2024" open>' in html
     summary = re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)
-    text = " ".join(re.sub(r"<[^>]+>", " ", summary).split())
-    assert text == "2024 · Red Bull · 24 starts · 9 wins"
+    assert plain_text(summary) == "2024 · Red Bull · 24 starts · 9 wins"
     races = cells(html, "races-2024")
     assert len(races) == 24
     assert races[0] == [["1"], ["Bahrain", "Grand", "Prix"], ["1"], ["26"]]
@@ -272,11 +275,8 @@ def test_a_driver_with_two_teams_in_a_season_shows_the_team_per_race(site):
     races = cells(html, "races-2024")
     teams = [race[2] for race in races]
     assert teams == [["Ferrari"], ["Haas", "F1", "Team"], ["Haas", "F1", "Team"]]
-    assert "2024 · Ferrari, Haas F1 Team · 3 starts · 0 wins" in " ".join(
-        re.sub(
-            r"<[^>]+>", " ", re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)
-        ).split()
-    )
+    summary = re.search(r"<summary>(.*?)</summary>", html, re.DOTALL).group(1)
+    assert "2024 · Ferrari, Haas F1 Team · 3 starts · 0 wins" in plain_text(summary)
     status = html[html.index('<p class="team">'):html.index("</p>", html.index('<p class="team">'))]
     assert status.endswith("British</a> · 2024"), "no titles part without titles"
 
