@@ -11,8 +11,9 @@
 #      apply IMAGE's migrations (ADR-007). When BASE_DUMP has another schema
 #      version, stop: its older seasons would lack what the new version stores,
 #      and only a full dump imports them again;
-#   2. import FIRST_SEASON..LAST_SEASON with IMAGE's importer, paced (ADR-006),
-#      and the seasons that end as partial imports again, up to twice;
+#   2. import FIRST_SEASON..LAST_SEASON with IMAGE's importer, paced (ADR-006).
+#      When a season fails, continue from it, up to twice; then import the
+#      seasons that ended as partial imports again, up to twice;
 #   3. dump the database in PostgreSQL's custom format to OUTPUT_FILE;
 #   4. restore the dump into a second empty PostgreSQL, start IMAGE's API on it,
 #      and require races for the dump's first season (1950 when incremental), so
@@ -43,7 +44,7 @@ POSTGRES_IMAGE=postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b86
 DB=formula_insights
 DB_USER=formula_insights
 DB_PASSWORD=formula_insights  # throwaway containers on a private network
-RETRY_WAIT=${RETRY_WAIT:-60}  # seconds before partial seasons are imported again
+RETRY_WAIT=${RETRY_WAIT:-60}  # seconds before seasons are imported again, at least
 run=data-dump-$$
 # The importer writes its summary here as JSON (--summary); the directory is
 # writable by the image's non-root user.
@@ -94,6 +95,20 @@ import_seasons() {
     "$image" python -m app.cli "$@" --summary "/summary/$file"
 }
 
+# budget_wait SECONDS: how long to wait before the importer runs again, after an
+# import that ran for SECONDS. A new importer does not know what the last one
+# requested, and Jolpica allows 500 requests an hour. The importer spends its
+# 450 an hour at 18 a minute (app/jolpica.py), so from the start of each hour:
+# wait for the next hour, unless the import was too short to have sent more
+# than the 50 requests between the two limits.
+budget_wait() {
+  if [ "$1" -lt 150 ]; then
+    echo "$RETRY_WAIT"
+  else
+    echo $(( 3600 - $1 % 3600 + RETRY_WAIT ))
+  fi
+}
+
 # The importer's summary files hold the counts and the Jolpica 429 retries
 # (app/cli.py, --summary).
 write_summary() {
@@ -139,17 +154,33 @@ fi
 docker run --rm --network "$run" --env DATABASE_URL="$(database_url "$run-source")" \
   "$image" alembic upgrade head
 started=$(date +%s)
-imported=0
-import_seasons import-0.json "$first" "$last" || imported=$?
-partial=()
+# One timeout in a season's races or results fails the season and ends the
+# import with 1 (app/cli.py). The seasons before it are kept, so continue from
+# it instead of losing hours of a full dump.
+from=$first
+for attempt in 0 1 2; do
+  imported=0
+  range_started=$(date +%s)
+  import_seasons "import-range-$attempt.json" "$from" "$last" || imported=$?
+  [ "$imported" -eq 1 ] || break
+  failed=$(jq -r '.failed_season // empty' "$summary_dir/import-range-$attempt.json")
+  if [ -z "$failed" ] || [ "$attempt" -eq 2 ]; then
+    exit 1  # it could not start, or it failed three times
+  fi
+  wait=$(budget_wait $(( $(date +%s) - range_started )))
+  echo "Season $failed failed; continuing from it in $wait s"
+  sleep "$wait"
+  from=$failed
+done
 case "$imported" in
-  0) ;;
-  3)
-    seasons=$(jq -r '.partial_seasons[].season' "$summary_dir/import-0.json")
-    mapfile -t partial <<< "$seasons"
-    ;;
+  0 | 3) ;;
   *) exit "$imported" ;;
 esac
+partial=()
+seasons=$(jq -r '.partial_seasons[].season' "$summary_dir"/import-range-*.json)
+if [ -n "$seasons" ]; then
+  mapfile -t partial <<< "$seasons"
+fi
 # A partial import lacks standings Jolpica did not give, often for one timeout;
 # importing the season again fetches only the rounds that are missing (ADR-006).
 for attempt in 1 2; do
