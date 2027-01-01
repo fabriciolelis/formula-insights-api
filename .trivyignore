@@ -46,3 +46,9 @@ CVE-2026-154740 exp:2027-04-15
 # iconv_open; Python, its extensions and libpq do not, and the API never
 # runs those tools on untrusted input.
 CVE-2026-146838 exp:2027-04-15
+# sqlite: libsqlite3-0 (accepted 2026-12-30).
+# No fixed Debian package (no-dsa, minor issue); the flaw is a heap buffer
+# overflow in the FTS5 full-text search extension, reached only through a
+# crafted database or FTS5 tables. The API code never opens a SQLite database,
+# and the API stores its data in PostgreSQL.
+CVE-2026-159452 exp:2027-04-15
