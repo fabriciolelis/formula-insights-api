@@ -167,6 +167,16 @@ def test_points_map_to_the_calendar_and_a_nice_scale():
     assert series["path"] == "M0,500 L333.3,140"
 
 
+def test_chart_with_no_points_has_a_positive_vertical_scale():
+    drivers = [standings_row("ann", "Able", 1), standings_row("bob", "Baker", 2)]
+    rounds = [round_entry(r, {"ann": 0, "bob": 0}) for r in (1, 2)]
+
+    chart = season_chart(rounds, drivers, RACES)
+
+    assert [tick["value"] for tick in chart["y_ticks"]] == [0, 1, 2, 3, 4, 5]
+    assert all(series["points"][0]["top"] == 100 for series in chart["series"])
+
+
 def test_end_labels_never_overlap():
     drivers = [standings_row(f"d{n}", f"Driver{n}", n) for n in range(1, 4)]
     rounds = [round_entry(r, {"d1": 100, "d2": 99, "d3": 98}) for r in (1, 2)]
