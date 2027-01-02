@@ -23,6 +23,11 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 3 ]; then
   echo "usage: $0 FULL [FIRST_SEASON [LAST_SEASON]]" >&2
   exit 2
 fi
+if [ "$1" != true ] && [ "$1" != false ]; then
+  echo "usage: $0 FULL [FIRST_SEASON [LAST_SEASON]]" >&2
+  exit 2
+fi
+
 full=$1 first=${2:-} last=${3:-}
 current=$(date -u +%Y)
 base=

@@ -157,3 +157,11 @@ def test_refuses_a_release_that_does_not_start_in_1950(tmp_path):
     assert result.returncode != 0
     assert "formula-insights-2023-2024.dump" in result.stderr
     assert planned == {}
+
+
+@pytest.mark.parametrize("full", ["--help", "True", "", "yes"])
+def test_refuses_invalid_full_flag_before_downloading(tmp_path, full):
+    result, _ = plan(tmp_path, full=full)
+    assert result.returncode == 2
+    assert "usage:" in result.stderr
+    assert not (tmp_path / "base").exists()
